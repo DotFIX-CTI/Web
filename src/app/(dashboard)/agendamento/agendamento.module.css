@@ -105,6 +105,10 @@
   pointer-events: none;
 }
 
+.pularEtapa {
+  font-size: 0.825rem;
+}
+
 .parte1 {
   min-height: 700px;
   width: 100%;

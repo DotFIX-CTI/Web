@@ -162,6 +162,16 @@ function FormularioAgendamento({
     }, 250);
   };
 
+  const pularEtapa = () => {
+    if (fase || animandoSaida) return;
+
+    setAnimandoSaida("para3");
+    window.setTimeout(() => {
+      setFase(true);
+      setAnimandoSaida(null);
+    }, 250);
+  };
+
   const voltarEtapaAnterior = () => {
     if (!fase || animandoSaida) return;
     setAnimandoSaida("para1");
@@ -438,18 +448,33 @@ function FormularioAgendamento({
         </div>
 
         <div className={style.botoes}>
-          <Button icon="cancel" link="/dashboard" variant="secondary">
+          <Button
+            icon="cancel"
+            link="/dashboard"
+            variant="secondary"
+            className="self-end"
+          >
             Cancelar
           </Button>
-          <Button
-            type="button"
-            icon="next"
-            onClick={irParaProximaEtapa}
-            disabled={fase}
-            className={fase ? style.btnOff : ""}
-          >
-            Próximo
-          </Button>
+          <div className="flex_c gap-2">
+            <button
+              type="button"
+              onClick={pularEtapa}
+              disabled={fase}
+              className={`${style.pularEtapa} ${fase ? style.btnOff : ""}`}
+            >
+              Pular etapa
+            </button>
+            <Button
+              type="button"
+              icon="next"
+              onClick={irParaProximaEtapa}
+              disabled={fase}
+              className={fase ? style.btnOff : ""}
+            >
+              Próximo
+            </Button>
+          </div>
         </div>
       </article>
 
