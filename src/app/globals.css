@@ -297,7 +297,8 @@
   .user {
     border-radius: var(--size2);
     overflow: hidden;
-    object-fit: cover;
+    aspect-ratio: 1/1;
+    border: 1px solid var(--white);
   }
 
   .edit {
@@ -664,7 +665,7 @@
 /*? ┌───────────────────────────────────────────┐ */
 /*? │ 10. CLASSES DE STATUS (Cards e Elementos) │ */
 /*? └───────────────────────────────────────────┘ */
-.default {
+:is(.concluido, .confirmado) {
   --status-color: var(--success);
 }
 .pendente {
@@ -677,7 +678,7 @@
   --status-color: var(--cancel);
 }
 
-:is(.default, .pendente, .atrasado, .cancelado) {
+:is(.concluido, .confirmado, .pendente, .atrasado, .cancelado) {
   border: 1px solid var(--status-color);
   border-left-width: 12px;
 
@@ -686,19 +687,34 @@
   }
 }
 
-.default_bg {
+:is(.concluido_bg, .confirmado_bg) {
   background-color: var(--success);
+  color: var(--white);
 }
 .pendente_bg {
   background-color: var(--warning);
+  color: var(--white);
 }
 .atrasado_bg {
   background-color: var(--error);
+  color: var(--white);
 }
 .cancelado_bg {
   background-color: var(--cancel);
+  color: var(--white);
 }
 
-:is(.default_icon, .pendente_icon, .atrasado_icon, .cancelado_icon) {
+.status_todos_bg {
+  background-color: var(--primary);
+  color: var(--white);
+}
+
+:is(
+  .concluido_icon,
+  .confirmado_icon,
+  .pendente_icon,
+  .atrasado_icon,
+  .cancelado_icon
+) {
   color: color-mix(in srgb, var(--status-color) 65%, var(--foreground));
 }

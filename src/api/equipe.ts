@@ -12,6 +12,8 @@ export interface Equipe {
   nomeEquipe: string;
   imgUrl?: string | null;
   enderecoAtual?: string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
   statusEquipe?: StatusEquipe | null;
   funcionarios: Funcionario[];
 }

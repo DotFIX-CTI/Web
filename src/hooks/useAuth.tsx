@@ -67,7 +67,7 @@ export function useAuth() {
     } catch (error: unknown) {
       const mensagem =
         error instanceof Error ? error.message : "Erro ao realizar login.";
-      Erro("Erro ao realizar login.", error);
+      Erro(mensagem, error);
     } finally {
       setLoading(false);
     }

@@ -12,8 +12,6 @@ export function useFuncionarios() {
   useEffect(() => {
     let cancelado = false;
 
-    setCarregando(true);
-
     listarFuncionarios()
       .then((dados) => {
         if (cancelado) return;

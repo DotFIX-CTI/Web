@@ -16,6 +16,8 @@ L.Icon.Default.mergeOptions({
 });
 
 const corPorClasse: Record<string, string> = {
+  concluido: "var(--success)",
+  confirmado: "var(--success)",
   default: "var(--success)",
   pendente: "var(--warning)",
   atrasado: "var(--error)",
@@ -33,7 +35,7 @@ export default function Mapa({
   latitude = -23.68395,
   longitude = -46.61802,
   tituloPopup = "Local do Agendamento",
-  classeStatus = "default",
+  classeStatus = "concluido",
 }: MapaProps) {
   const position: [number, number] = [latitude, longitude];
   const corDestaque = corPorClasse[classeStatus] || "var(--foreground)";

@@ -7,23 +7,28 @@ import Logo from "@/utils/logo";
 import Button from "@/components/button";
 import { api } from "@/api/api";
 import { useAuth } from "@/hooks/useAuth";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import style from "./header.module.css";
+
+const emptySubscribe = () => () => {};
+
+function useMounted() {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+}
 
 export default function Header() {
   const { funcionario, logout, loading } = useAuth();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useMounted();
   const [imgSrc, setImgSrc] = useState<string>("");
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     const id = funcionario?.funcionarioID;
 
     if (!mounted || !id) {
-      setImgSrc("");
       return;
     }
 

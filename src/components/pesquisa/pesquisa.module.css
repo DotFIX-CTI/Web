@@ -22,3 +22,30 @@
     border-color 0.15s ease-in-out,
     box-shadow 0.15s ease-in-out;
 }
+
+.option {
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  opacity: 0.75;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.option:hover {
+  opacity: 0.95;
+}
+
+.option_ativo {
+  opacity: 1;
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 2px currentColor;
+}
+
+.option_inativo {
+  color: var(--white);
+}

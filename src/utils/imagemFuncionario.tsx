@@ -20,7 +20,7 @@ export default function ImagemFuncionario({
   imgUrl,
   nome,
   size = 32,
-  className = "user",
+  className = "",
 }: ImagemFuncionarioProps) {
   const [imgSrc, setImgSrc] = useState<string>(() => {
     if (funcionarioID && blobUrlCache.has(funcionarioID)) {
@@ -31,13 +31,11 @@ export default function ImagemFuncionario({
 
   useEffect(() => {
     if (!funcionarioID) {
-      setImgSrc(imgUrl || FALLBACK_AVATAR);
       return;
     }
 
     const cachedUrl = blobUrlCache.get(funcionarioID);
     if (cachedUrl) {
-      setImgSrc(cachedUrl);
       return;
     }
 
@@ -73,8 +71,10 @@ export default function ImagemFuncionario({
       src={imgSrc || FALLBACK_AVATAR}
       width={size}
       height={size}
+      loading="eager"
       alt={`Foto de ${nome}`}
-      className={className}
+      className={`user ${className}`.trim()}
+      style={{ width: size, height: size }}
       onError={() => setImgSrc(FALLBACK_AVATAR)}
       unoptimized
     />

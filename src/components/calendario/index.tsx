@@ -13,6 +13,7 @@ import {
 import style from "./calendario.module.css";
 
 const corPorStatus: Record<string, string> = {
+  concluido: "var(--success)",
   default: "var(--success)",
   pendente: "var(--warning)",
   atrasado: "var(--error)",

@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { Equipe } from "@/api/equipe";
 import { Agendamento } from "@/api/agendamento";
 import { resolverStatusAgendamento } from "@/hooks/useDadosAgendamentos";
+import { resolverClasseStatusEquipe } from "@/utils/statusEquipe";
 
 const MapaDinamico = dynamic(() => import("@/utils/mapa"), {
   ssr: false,
@@ -28,23 +29,11 @@ interface CardMapaProps {
   equipe?: Equipe;
 }
 
-function resolverClasseEquipe(equipe: Equipe): string {
-  const statusId = equipe.statusEquipe?.statusEquipeID;
-  const nome = (equipe.statusEquipe?.nomeStatus ?? "").trim().toLowerCase();
-
-  if (statusId === 2 || nome.includes("pendente")) return "pendente";
-  if (statusId === 3 || nome.includes("atrasado")) return "atrasado";
-  if (statusId === 4 || nome.includes("cancel") || nome.includes("inativ")) {
-    return "cancelado";
-  }
-  return "default";
-}
-
 export default function CardMapa({ agendamento, equipe }: CardMapaProps) {
   const classeStatus = agendamento
     ? resolverStatusAgendamento(agendamento)
     : equipe
-      ? resolverClasseEquipe(equipe)
+      ? resolverClasseStatusEquipe(equipe)
       : "cancelado";
 
   const tituloLocal = agendamento?.nomeServico ?? equipe?.nomeEquipe;

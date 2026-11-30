@@ -40,13 +40,11 @@ export default function ImagemEquipe({
 
   useEffect(() => {
     if (!equipeID || !cacheKey) {
-      setImgSrc(imgUrl || FALLBACK_IMAGEM);
       return;
     }
 
     const cachedUrl = equipeBlobCache.get(cacheKey);
     if (cachedUrl) {
-      setImgSrc(cachedUrl);
       return;
     }
 

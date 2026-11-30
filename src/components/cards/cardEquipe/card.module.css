@@ -28,6 +28,6 @@
   object-position: center;
   pointer-events: none;
   z-index: 1;
-  mask-image: linear-gradient(to right, transparent, black);
-  -webkit-mask-image: linear-gradient(to right, transparent, black);
+  mask-image: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.5));
+  -webkit-mask-image: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.5));
 }

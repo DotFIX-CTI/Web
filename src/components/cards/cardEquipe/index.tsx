@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import Icon from "@/utils/icon";
-import AvatarFuncionario from "@/utils/imagemFuncionario";
 import ImagemEquipe from "@/utils/imagemEquipe";
+import ImagemFuncionario from "@/utils/imagemFuncionario";
 import { Equipe } from "@/api/equipe";
 import { resolverClasseStatusEquipe } from "@/utils/statusEquipe";
 import style from "./card.module.css";
@@ -23,11 +23,9 @@ export default function CardEquipe({ equipe }: CardEquipeProps) {
       <div className="flex_c gap-4">
         {funcionarios.map((funcionario) => (
           <div key={funcionario.funcionarioID} className="flex gap-2">
-            <AvatarFuncionario
+            <ImagemFuncionario
               funcionarioID={funcionario.funcionarioID}
               nome={funcionario.nome}
-              size={32}
-              className="user"
             />
             <div className="flex_c">
               <div className="center gap-1">

@@ -51,10 +51,14 @@ export interface CadastrarAgendamentoDto {
   dataAgendamento: string;
 }
 
+export type CriarAgendamentoPayload = CadastrarAgendamentoDto;
+
 // DTO - PUT
 export interface AtualizarAgendamentoDto extends CadastrarAgendamentoDto {
   statusAgendamentoID: number;
 }
+
+export type AtualizarAgendamentoPayload = AtualizarAgendamentoDto;
 
 // POST
 export async function cadastrarAgendamento(
