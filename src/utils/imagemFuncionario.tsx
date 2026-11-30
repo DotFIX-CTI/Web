@@ -23,19 +23,23 @@ export default function ImagemFuncionario({
   className = "",
 }: ImagemFuncionarioProps) {
   const [imgSrc, setImgSrc] = useState<string>(() => {
+    if (!imgUrl) return FALLBACK_AVATAR;
     if (funcionarioID && blobUrlCache.has(funcionarioID)) {
       return blobUrlCache.get(funcionarioID)!;
     }
-    return imgUrl || FALLBACK_AVATAR;
+    return imgUrl;
   });
 
   useEffect(() => {
-    if (!funcionarioID) {
+    // Se não há imgUrl (ex.: funcionário sem imagem no DTO), não chama a API
+    if (!imgUrl || !funcionarioID) {
+      setImgSrc(FALLBACK_AVATAR);
       return;
     }
 
     const cachedUrl = blobUrlCache.get(funcionarioID);
     if (cachedUrl) {
+      setImgSrc(cachedUrl);
       return;
     }
 
@@ -45,9 +49,22 @@ export default function ImagemFuncionario({
     api
       .get<Blob>(`Funcionario/imagem/${funcionarioID}`, {
         responseType: "blob",
+        validateStatus: (status) =>
+          (status >= 200 && status < 300) || status === 404,
       })
       .then((res) => {
         if (!ativa) return;
+
+        if (
+          res.status === 204 ||
+          res.status === 404 ||
+          !res.data ||
+          res.data.size === 0
+        ) {
+          setImgSrc(FALLBACK_AVATAR);
+          return;
+        }
+
         const url = URL.createObjectURL(res.data);
         localObjectUrl = url;
         blobUrlCache.set(funcionarioID, url);
@@ -55,7 +72,7 @@ export default function ImagemFuncionario({
       })
       .catch(() => {
         if (!ativa) return;
-        setImgSrc(imgUrl || FALLBACK_AVATAR);
+        setImgSrc(FALLBACK_AVATAR);
       });
 
     return () => {

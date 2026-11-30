@@ -32,31 +32,49 @@ export default function ImagemEquipe({
       : null;
 
   const [imgSrc, setImgSrc] = useState<string>(() => {
+    if (!imgUrl) return FALLBACK_IMAGEM;
     if (cacheKey && equipeBlobCache.has(cacheKey)) {
       return equipeBlobCache.get(cacheKey)!;
     }
-    return imgUrl || FALLBACK_IMAGEM;
+    return imgUrl;
   });
 
   useEffect(() => {
-    if (!equipeID || !cacheKey) {
+    if (!imgUrl || !equipeID || !cacheKey) {
+      setImgSrc(FALLBACK_IMAGEM);
       return;
     }
 
     const cachedUrl = equipeBlobCache.get(cacheKey);
     if (cachedUrl) {
+      setImgSrc(cachedUrl);
       return;
     }
 
     let ativa = true;
     let localObjectUrl: string | null = null;
+    setImgSrc(imgUrl);
 
     api
       .get<Blob>(`Equipe/imagem/${equipeID}`, {
         responseType: "blob",
+        validateStatus: (status) =>
+          (status >= 200 && status < 300) || status === 404,
       })
       .then((res) => {
         if (!ativa) return;
+
+        // Tratamento do 204 (NoContent) ou 404 (NotFound) ou blob vazio
+        if (
+          res.status === 204 ||
+          res.status === 404 ||
+          !res.data ||
+          res.data.size === 0
+        ) {
+          setImgSrc(FALLBACK_IMAGEM);
+          return;
+        }
+
         const url = URL.createObjectURL(res.data);
         localObjectUrl = url;
         equipeBlobCache.set(cacheKey, url);
@@ -64,7 +82,7 @@ export default function ImagemEquipe({
       })
       .catch(() => {
         if (!ativa) return;
-        setImgSrc(imgUrl || FALLBACK_IMAGEM);
+        setImgSrc(FALLBACK_IMAGEM);
       });
 
     return () => {

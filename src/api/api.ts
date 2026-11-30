@@ -1,9 +1,7 @@
 import axios from "axios";
 import secureLocalStorage from "react-secure-storage";
 
-const API_URL =
-  // https://localhost:7284/api/;
-  process.env.NEXT_PUBLIC_API_URL;
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "https://localhost:7284/api";
 
 export const api = axios.create({
   baseURL: API_URL,

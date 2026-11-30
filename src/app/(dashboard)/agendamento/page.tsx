@@ -10,7 +10,7 @@ import CardSugestao from "@/components/cards/cardSugestao";
 import { estado } from "@/utils/estados";
 import { useEquipes } from "@/hooks/useEquipes";
 import { useBuscarCep } from "@/hooks/useBuscarCep";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, Suspense } from "react";
 import { toastErro, toastSucesso } from "@/utils/toast";
 import { useAgendamento } from "@/hooks/useAgendamento";
 import { useAgendamentos } from "@/hooks/useAgendamentos";
@@ -51,24 +51,6 @@ function FormularioAgendamento({
     null,
   );
 
-  const irParaProximaEtapa = () => {
-    if (fase || animandoSaida) return;
-    setAnimandoSaida("para3");
-    window.setTimeout(() => {
-      setFase(true);
-      setAnimandoSaida(null);
-    }, 250);
-  };
-
-  const voltarEtapaAnterior = () => {
-    if (!fase || animandoSaida) return;
-    setAnimandoSaida("para1");
-    window.setTimeout(() => {
-      setFase(false);
-      setAnimandoSaida(null);
-    }, 250);
-  };
-
   const { criar, atualizar } = useAgendamentos();
   const { equipes } = useEquipes();
 
@@ -103,6 +85,91 @@ function FormularioAgendamento({
     handleEnderecoChange,
   } = useBuscarCep();
 
+  // Preenche CEP e campos de endereço ao editar ou reagendar
+  useEffect(() => {
+    if (!agendamento) return;
+
+    const cepInicial =
+      (dadosIniciais as { cep?: string } | null)?.cep || agendamento.cep || "";
+    if (cepInicial && !cep) {
+      handleCepChange({
+        target: { value: cepInicial },
+      } as React.ChangeEvent<HTMLInputElement>);
+    }
+
+    const camposEndereco: Array<
+      [
+        "rua" | "bairro" | "cidade" | "estado" | "complemento" | "numero",
+        string,
+      ]
+    > = [
+      ["rua", agendamento.logradouro || ""],
+      ["bairro", agendamento.bairro || ""],
+      ["cidade", agendamento.cidade || ""],
+      ["estado", (agendamento.estado || "").toUpperCase()],
+      ["complemento", agendamento.complemento || ""],
+      ["numero", agendamento.numero || ""],
+    ];
+
+    camposEndereco.forEach(([campo, valor]) => {
+      if (valor && !endereco[campo]) {
+        handleEnderecoChange(campo, valor);
+      }
+    });
+  }, [agendamento, dadosIniciais]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const validarEtapa1e2 = (): boolean => {
+    if (!nomeCliente.trim()) {
+      toastErro("Informe o nome do cliente.");
+      return false;
+    }
+    if (!nomeServico.trim()) {
+      toastErro("Informe o nome do serviço.");
+      return false;
+    }
+    if (!endereco.estado.trim()) {
+      toastErro("Selecione o estado.");
+      return false;
+    }
+    if (!endereco.rua.trim()) {
+      toastErro("Informe a rua / logradouro.");
+      return false;
+    }
+    if (!endereco.bairro.trim()) {
+      toastErro("Informe o bairro.");
+      return false;
+    }
+    if (!endereco.cidade.trim()) {
+      toastErro("Informe a cidade.");
+      return false;
+    }
+    if (!endereco.numero.trim()) {
+      toastErro("Informe o número do endereço.");
+      return false;
+    }
+    return true;
+  };
+
+  const irParaProximaEtapa = () => {
+    if (fase || animandoSaida) return;
+    if (!validarEtapa1e2()) return;
+
+    setAnimandoSaida("para3");
+    window.setTimeout(() => {
+      setFase(true);
+      setAnimandoSaida(null);
+    }, 250);
+  };
+
+  const voltarEtapaAnterior = () => {
+    if (!fase || animandoSaida) return;
+    setAnimandoSaida("para1");
+    window.setTimeout(() => {
+      setFase(false);
+      setAnimandoSaida(null);
+    }, 250);
+  };
+
   const opcoesEquipes: Option[] = useMemo(
     () =>
       equipes.map((eq) => ({
@@ -116,6 +183,12 @@ function FormularioAgendamento({
     () => equipes.find((eq) => String(eq.equipeID) === equipeIdSelecionada),
     [equipes, equipeIdSelecionada],
   );
+
+  const dataCalendario = useMemo(() => {
+    if (!dataSelecionada) return undefined;
+    const parsed = new Date(dataSelecionada);
+    return Number.isNaN(parsed.getTime()) ? undefined : parsed;
+  }, [dataSelecionada]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -135,27 +208,32 @@ function FormularioAgendamento({
   }, [fase]);
 
   const handleSalvar = async () => {
-    const dataFinal = dataSelecionada || new Date().toISOString();
-    const equipeNum = Number(equipeIdSelecionada);
+    if (!validarEtapa1e2()) {
+      voltarEtapaAnterior();
+      return;
+    }
 
+    const equipeNum = Number(equipeIdSelecionada);
     if (!Number.isInteger(equipeNum) || equipeNum <= 0) {
       toastErro("Selecione uma equipe válida.");
       return;
     }
 
+    const dataFinal = dataSelecionada || new Date().toISOString();
+
     const basePayload: CriarAgendamentoPayload = {
-      nomeCliente,
-      emailCliente,
-      telefoneCliente,
-      nomeServico,
-      descricao,
+      nomeCliente: nomeCliente.trim(),
+      emailCliente: emailCliente.trim(),
+      telefoneCliente: telefoneCliente.trim(),
+      nomeServico: nomeServico.trim(),
+      descricao: descricao.trim(),
       cep,
-      logradouro: endereco.rua,
-      bairro: endereco.bairro,
-      cidade: endereco.cidade,
-      estado: endereco.estado,
-      complemento: endereco.complemento,
-      numero: endereco.numero,
+      logradouro: endereco.rua.trim(),
+      bairro: endereco.bairro.trim(),
+      cidade: endereco.cidade.trim(),
+      estado: endereco.estado.trim().toUpperCase(),
+      complemento: endereco.complemento.trim(),
+      numero: endereco.numero.trim(),
       equipeID: equipeNum,
       dataAgendamento: dataFinal,
     };
@@ -168,20 +246,20 @@ function FormularioAgendamento({
             agendamento?.statusAgendamento?.statusAgendamentoID ?? 1,
         };
         await atualizar(idEdicao, updatePayload);
+        toastSucesso(
+          isReagendamento
+            ? "Agendamento reagendado com sucesso"
+            : "Agendamento editado com sucesso",
+        );
         router.push(`/detalheAgendamento/${idEdicao}`);
       } else {
         const novo = await criar(basePayload);
         if (!novo) {
           throw new Error("Falha ao criar agendamento");
         }
+        toastSucesso("Agendamento salvo com sucesso");
         router.push(`/detalheAgendamento/${novo.agendamentoID}`);
       }
-
-      toastSucesso(
-        isReagendamento
-          ? "Agendamento reagendado com sucesso"
-          : `Agendamento ${idEdicao ? "editado" : "salvo"} com sucesso`,
-      );
     } catch (error) {
       console.error("Erro ao salvar agendamento:", error);
       toastErro("Não foi possível salvar agendamento");
@@ -330,8 +408,6 @@ function FormularioAgendamento({
                   onChange={(e) =>
                     handleEnderecoChange("complemento", e.target.value)
                   }
-                  required
-                  errorMessage="Complemento obrigatório"
                 />
                 <Input
                   label="Número"
@@ -409,6 +485,7 @@ function FormularioAgendamento({
 
             <Calendario
               compact
+              dataInicial={dataCalendario}
               onSelectDate={(novaData) => {
                 if (novaData) setDataSelecionada(novaData.toISOString());
               }}
@@ -442,17 +519,18 @@ function FormularioAgendamento({
   );
 }
 
-export default function Agendamento() {
+function AgendamentoConteudo() {
   const searchParams = useSearchParams();
   const idParam = searchParams.get("id");
   const modo = searchParams.get("modo");
   const isReagendamento = modo === "reagendar";
   const idEdicao = idParam ? Number(idParam) : NaN;
+  const idValido = Number.isInteger(idEdicao) && idEdicao > 0 ? idEdicao : NaN;
 
   const { agendamento, carregando: carregandoAgendamento } =
-    useAgendamento(idEdicao);
+    useAgendamento(idValido);
 
-  if (idEdicao && carregandoAgendamento) {
+  if (!Number.isNaN(idValido) && carregandoAgendamento) {
     return (
       <Main>
         <h1>Carregando dados do agendamento...</h1>
@@ -461,17 +539,31 @@ export default function Agendamento() {
   }
 
   const formKey = agendamento
-    ? `edit-${agendamento.agendamentoID ?? idEdicao}-${isReagendamento ? "reag" : "norm"}`
+    ? `edit-${agendamento.agendamentoID ?? idValido}-${isReagendamento ? "reag" : "norm"}`
     : `create-${isReagendamento ? "reag" : "norm"}`;
 
   return (
     <Main>
       <FormularioAgendamento
         key={formKey}
-        idEdicao={idEdicao}
+        idEdicao={idValido}
         isReagendamento={isReagendamento}
         agendamento={agendamento}
       />
     </Main>
+  );
+}
+
+export default function Agendamento() {
+  return (
+    <Suspense
+      fallback={
+        <Main>
+          <h1>Carregando...</h1>
+        </Main>
+      }
+    >
+      <AgendamentoConteudo />
+    </Suspense>
   );
 }

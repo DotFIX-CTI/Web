@@ -345,7 +345,7 @@
   }
 
   .card_small {
-    padding: var(--size6);
+    padding: var(--size2);
     flex-direction: column;
   }
 

@@ -25,6 +25,7 @@ export default function CardEquipe({ equipe }: CardEquipeProps) {
           <div key={funcionario.funcionarioID} className="flex gap-2">
             <ImagemFuncionario
               funcionarioID={funcionario.funcionarioID}
+              imgUrl={funcionario.imgUrl}
               nome={funcionario.nome}
             />
             <div className="flex_c">

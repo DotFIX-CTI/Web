@@ -1,7 +1,7 @@
 "use client";
 
 import Icon from "@/utils/icon";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Agendamento } from "@/api/agendamento";
 import { obterDadosAgendamento } from "@/utils/agendamento";
 import { resolverStatusAgendamento } from "@/hooks/useDadosAgendamentos";
@@ -45,6 +45,7 @@ interface CalendarioProps {
   compact?: boolean;
   className?: string;
   agendamentos?: Agendamento[];
+  dataInicial?: Date | null;
   onSelectDate?: (data: Date | null) => void;
 }
 
@@ -52,14 +53,29 @@ export default function Calendario({
   compact = false,
   className = "",
   agendamentos = [],
+  dataInicial = null,
   onSelectDate,
 }: CalendarioProps) {
   const [dataAtual, setDataAtual] = useState(() => {
-    const hoje = new Date();
-    return new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+    const base =
+      dataInicial && !Number.isNaN(dataInicial.getTime())
+        ? dataInicial
+        : new Date();
+    return new Date(base.getFullYear(), base.getMonth(), 1);
   });
 
-  const [diaSelecionado, setDiaSelecionado] = useState<number | null>(null);
+  const [diaSelecionado, setDiaSelecionado] = useState<number | null>(() => {
+    if (!dataInicial || Number.isNaN(dataInicial.getTime())) return null;
+    return dataInicial.getDate();
+  });
+
+  useEffect(() => {
+    if (!dataInicial || Number.isNaN(dataInicial.getTime())) return;
+    setDataAtual(
+      new Date(dataInicial.getFullYear(), dataInicial.getMonth(), 1),
+    );
+    setDiaSelecionado(dataInicial.getDate());
+  }, [dataInicial]);
 
   const ano = dataAtual.getFullYear();
   const mes = dataAtual.getMonth();
@@ -121,7 +137,11 @@ export default function Calendario({
       }`}
     >
       <div className="center between" style={{ width: "100%" }}>
-        <button onClick={voltarMes} className={`${style.botao} ${style.left}`}>
+        <button
+          type="button"
+          onClick={voltarMes}
+          className={`${style.botao} ${style.left}`}
+        >
           <Icon name="left" size={tamanhoIcone} />
         </button>
         <div className="flex" style={{ alignItems: "baseline" }}>
@@ -131,6 +151,7 @@ export default function Calendario({
           <h3 className={`self-end ${compact ? "" : style.ano}`}>,{ano}</h3>
         </div>
         <button
+          type="button"
           onClick={avancarMes}
           className={`${style.botao} ${style.right}`}
         >
@@ -158,13 +179,14 @@ export default function Calendario({
 
                   return (
                     <button
+                      type="button"
                       className={`${style.dia} ${
                         item.vazio ? style.vazio : ""
                       } ${corEvento ? style.comAgendamento : ""} ${
                         estaSelecionado ? style.selecionado : ""
                       }`}
                       key={cardIndex}
-                      disabled={item.vazio}
+                      disabled={item.vazio || !item.mesAtual}
                       onClick={() =>
                         !item.vazio &&
                         item.mesAtual &&
