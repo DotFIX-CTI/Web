@@ -29,6 +29,7 @@
 }
 
 .option {
+  height: 40px;
   border: none;
   padding: 0.35rem 0.65rem;
   border-radius: var(--size3);
@@ -37,7 +38,7 @@
   font-family: inherit;
   cursor: pointer;
   opacity: 0.75;
-  transition:   
+  transition:
     opacity 0.15s ease,
     transform 0.15s ease,
     box-shadow 0.15s ease;
