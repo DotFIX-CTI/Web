@@ -211,11 +211,11 @@ export default function Input({
             className={style.counter}
             style={{
               color:
-                currentLength < maxLength
-                  ? currentLength < maxLength / 2
-                    ? "var(--off)"
-                    : "var(--primary)"
-                  : "var(--error)",
+                currentLength > 0
+                  ? currentLength === maxLength
+                    ? "var(--error)"
+                    : "var(--foreground)"
+                  : "var(--off)",
             }}
           >
             {currentLength}/{maxLength}

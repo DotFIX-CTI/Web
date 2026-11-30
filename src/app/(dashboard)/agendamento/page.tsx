@@ -22,6 +22,7 @@ import {
   CriarAgendamentoPayload,
 } from "@/api/agendamento";
 import style from "./agendamento.module.css";
+import { formatarTelefone } from "@/utils/formatarTexto";
 
 const opcoesEstados: Option[] = Object.entries(estado).map(([sigla, nome]) => ({
   label: nome,
@@ -290,6 +291,7 @@ function FormularioAgendamento({
               onChange={(e) => setNomeCliente(e.target.value)}
               required
               errorMessage="Nome obrigatório"
+              maxLength={100}
             />
             <Input
               label="Email"
@@ -297,13 +299,17 @@ function FormularioAgendamento({
               icon="email"
               value={emailCliente}
               onChange={(e) => setEmailCliente(e.target.value)}
+              maxLength={150}
             />
             <Input
               label="Telefone"
               placeholder="(11) 11111-1111"
               icon="whatsapp"
               value={telefoneCliente}
-              onChange={(e) => setTelefoneCliente(e.target.value)}
+              onChange={(e) =>
+                setTelefoneCliente(formatarTelefone(e.target.value))
+              }
+              maxLength={15}
             />
           </div>
         </div>
@@ -323,6 +329,7 @@ function FormularioAgendamento({
                 onChange={(e) => setNomeServico(e.target.value)}
                 required
                 errorMessage="Nome do Serviço obrigatório"
+                maxLength={100}
               />
               <Input
                 label="Descrição"
@@ -372,6 +379,7 @@ function FormularioAgendamento({
                 onChange={(e) => handleEnderecoChange("rua", e.target.value)}
                 required
                 errorMessage="Rua obrigatório"
+                maxLength={100}
               />
 
               <div className={style.grid_etapa2_1}>
@@ -385,6 +393,7 @@ function FormularioAgendamento({
                   }
                   required
                   errorMessage="Bairro obrigatório"
+                  maxLength={100}
                 />
                 <Input
                   label="Cidade"
@@ -396,6 +405,7 @@ function FormularioAgendamento({
                   }
                   required
                   errorMessage="Cidade obrigatório"
+                  maxLength={100}
                 />
               </div>
 
@@ -408,6 +418,7 @@ function FormularioAgendamento({
                   onChange={(e) =>
                     handleEnderecoChange("complemento", e.target.value)
                   }
+                  maxLength={150}
                 />
                 <Input
                   label="Número"
@@ -419,6 +430,7 @@ function FormularioAgendamento({
                   }
                   required
                   errorMessage="Número obrigatório"
+                  maxLength={10}
                 />
               </div>
             </div>

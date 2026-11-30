@@ -8,7 +8,7 @@ import CardProximoAgendamento from "@/components/cards/cardProximoAgendamento";
 import { toastErro } from "@/utils/toast";
 import { useState, useMemo } from "react";
 import { Agendamento } from "@/api/agendamento";
-import { parseDataLocal } from "@/utils/formatarData";
+import { formatarDataLocal } from "@/utils/formatarData";
 import { useAgendamentos } from "@/hooks/useAgendamentos";
 import { obterDadosAgendamento } from "@/utils/agendamento";
 import { resolverStatusAgendamento } from "@/hooks/useDadosAgendamentos";
@@ -71,7 +71,7 @@ export default function Dashboard() {
         }
 
         const { dataAgendamento, equipeExibida } = obterDadosAgendamento(item);
-        const dataItem = parseDataLocal(dataAgendamento);
+        const dataItem = formatarDataLocal(dataAgendamento);
 
         if (Number.isNaN(dataItem.getTime())) {
           toastErro(`Agendamento com data inválida ignorado: ${item}`);
@@ -104,10 +104,10 @@ export default function Dashboard() {
         return dataItem >= agora;
       })
       .sort((a, b) => {
-        const dataA = parseDataLocal(
+        const dataA = formatarDataLocal(
           obterDadosAgendamento(a).dataAgendamento,
         ).getTime();
-        const dataB = parseDataLocal(
+        const dataB = formatarDataLocal(
           obterDadosAgendamento(b).dataAgendamento,
         ).getTime();
         return dataA - dataB;

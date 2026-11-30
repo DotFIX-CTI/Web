@@ -1,4 +1,4 @@
-export function parseDataLocal(dataObj: string): Date {
+export function formatarDataLocal(dataObj: string): Date {
   if (!dataObj) return new Date(NaN);
 
   if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(dataObj)) {
@@ -20,7 +20,7 @@ export function parseDataLocal(dataObj: string): Date {
 }
 
 export function formatarData(dataObj: string) {
-  const data = parseDataLocal(dataObj);
+  const data = formatarDataLocal(dataObj);
   if (Number.isNaN(data.getTime())) return "";
 
   return data.toLocaleDateString("pt-BR", {
@@ -31,7 +31,7 @@ export function formatarData(dataObj: string) {
 }
 
 export function formatarHora(dataObj: string) {
-  const data = parseDataLocal(dataObj);
+  const data = formatarDataLocal(dataObj);
   if (Number.isNaN(data.getTime())) return "";
 
   return data.toLocaleTimeString("pt-BR", {
@@ -41,7 +41,7 @@ export function formatarHora(dataObj: string) {
 }
 
 export function formatarDataEHora(dataObj: string) {
-  const data = parseDataLocal(dataObj);
+  const data = formatarDataLocal(dataObj);
   if (Number.isNaN(data.getTime())) return "";
 
   return data.toLocaleString("pt-BR", {
