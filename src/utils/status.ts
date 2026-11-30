@@ -1,39 +1,28 @@
+import { OpcaoStatus } from "@/components/pesquisa";
+
 export const STATUS = {
-  concluido: "concluido",
   confirmado: "confirmado",
   pendente: "pendente",
   atrasado: "atrasado",
   cancelado: "cancelado",
+  concluido: "concluido",
 } as const;
 
 export type ClasseStatus = (typeof STATUS)[keyof typeof STATUS];
-export type ClasseStatusEquipe = ClasseStatus;
 
 // ==========================================
 // 1. STATUS DA EQUIPE
-// 1: Livre / Disponível / Ativo -> concluido
-// 2: Ocupado / Pendente -> pendente
+// 1: Livre -> concluido
+// 2: Ocupado -> pendente
 // ==========================================
 export const MAPA_STATUS_EQUIPE_POR_ID: Record<number, ClasseStatus> = {
-  1: STATUS.concluido, // Livre
-  2: STATUS.pendente, // Ocupado
-  3: STATUS.atrasado,
-  4: STATUS.cancelado,
+  1: STATUS.concluido,
+  2: STATUS.pendente,
 };
 
 export const MAPA_STATUS_EQUIPE_POR_NOME: Record<string, ClasseStatus> = {
   livre: STATUS.concluido,
   ocupado: STATUS.pendente,
-  ocupada: STATUS.pendente,
-  ativo: STATUS.concluido,
-  ativa: STATUS.concluido,
-  disponivel: STATUS.concluido,
-  disponível: STATUS.concluido,
-  pendente: STATUS.pendente,
-  atrasado: STATUS.atrasado,
-  inativo: STATUS.cancelado,
-  inativa: STATUS.cancelado,
-  cancelado: STATUS.cancelado,
 };
 
 export interface DadosStatusEquipe {
@@ -79,9 +68,6 @@ export const MAPA_STATUS_AGENDAMENTO_POR_ID: Record<number, ClasseStatus> = {
 export const MAPA_STATUS_AGENDAMENTO_POR_NOME: Record<string, ClasseStatus> = {
   concluido: STATUS.concluido,
   concluído: STATUS.concluido,
-  confirmado: STATUS.concluido,
-  confirmada: STATUS.concluido,
-  "em andamento": STATUS.concluido,
   pendente: STATUS.pendente,
   atrasado: STATUS.atrasado,
   cancelado: STATUS.cancelado,
@@ -111,3 +97,37 @@ export function resolverClasseStatusAgendamento(
     STATUS.pendente
   );
 }
+
+export const OPCOES_STATUS_AGENDAMENTO: OpcaoStatus[] = [
+  { label: "Todos", value: "TODOS", className: "status_todos", icon: "filter" },
+  {
+    label: "Concluído",
+    value: "CONCLUIDO",
+    className: "concluido",
+    icon: "free",
+  },
+  {
+    label: "Pendente",
+    value: "PENDENTE",
+    className: "pendente",
+    icon: "calendar",
+  },
+  {
+    label: "Atrasado",
+    value: "ATRASADO",
+    className: "atrasado",
+    icon: "reschudule",
+  },
+  {
+    label: "Cancelado",
+    value: "CANCELADO",
+    className: "cancelado",
+    icon: "busy",
+  },
+];
+
+export const OPCOES_STATUS_EQUIPE: OpcaoStatus[] = [
+  { label: "Todos", value: "TODOS", className: "status_todos", icon: "filter" },
+  { label: "Livre", value: "1", className: "concluido", icon: "free" },
+  { label: "Ocupado", value: "2", className: "pendente", icon: "calendar" },
+];

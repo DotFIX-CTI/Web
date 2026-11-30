@@ -73,7 +73,7 @@ export default function ImagemFuncionario({
       height={size}
       loading="eager"
       alt={`Foto de ${nome}`}
-      className={`user ${className}`.trim()}
+      className={`user ${className}`}
       style={{ width: size, height: size }}
       onError={() => setImgSrc(FALLBACK_AVATAR)}
       unoptimized

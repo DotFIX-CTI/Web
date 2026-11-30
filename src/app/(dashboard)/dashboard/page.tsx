@@ -2,25 +2,17 @@
 
 import Main from "@/utils/main";
 import Button from "@/components/button";
-import Pesquisa, { OpcaoStatus } from "@/components/pesquisa";
+import Pesquisa from "@/components/pesquisa";
 import Calendario from "@/components/calendario";
 import CardProximoAgendamento from "@/components/cards/cardProximoAgendamento";
 import { toastErro } from "@/utils/toast";
 import { useState, useMemo } from "react";
+import { Agendamento } from "@/api/agendamento";
 import { parseDataLocal } from "@/utils/formatarData";
 import { useAgendamentos } from "@/hooks/useAgendamentos";
 import { obterDadosAgendamento } from "@/utils/agendamento";
-
-import { Agendamento } from "@/api/agendamento";
 import { resolverStatusAgendamento } from "@/hooks/useDadosAgendamentos";
-
-const OPCOES_STATUS: OpcaoStatus[] = [
-  { label: "Todos", value: "TODOS", className: "status_todos" },
-  { label: "Concluído", value: "CONCLUIDO", className: "concluido" },
-  { label: "Pendente", value: "PENDENTE", className: "pendente" },
-  { label: "Atrasado", value: "ATRASADO", className: "atrasado" },
-  { label: "Cancelado", value: "CANCELADO", className: "cancelado" },
-];
+import { OPCOES_STATUS_AGENDAMENTO } from "@/utils/status";
 
 export function correspondeAoStatus(
   agendamento: Agendamento,
@@ -30,46 +22,25 @@ export function correspondeAoStatus(
 
   const classe = resolverStatusAgendamento(agendamento);
   const statusId = agendamento.statusAgendamento?.statusAgendamentoID;
-  const nomeStatus = (agendamento.statusAgendamento?.nomeStatus ?? "")
-    .trim()
-    .toLowerCase();
-  const filtro = statusFiltro.trim().toLowerCase();
+  const nomeStatus = (
+    agendamento.statusAgendamento?.nomeStatus ?? ""
+  ).toLowerCase();
+  const filtro = statusFiltro.toLowerCase();
 
   if (filtro === "concluido" || filtro === "confirmado") {
-    return (
-      classe === "concluido" ||
-      classe === "confirmado" ||
-      statusId === 1 ||
-      nomeStatus.includes("conclu") ||
-      nomeStatus.includes("confirm") ||
-      nomeStatus.includes("andamento")
-    );
+    return classe === "concluido" || classe === "confirmado" || statusId === 1;
   }
 
   if (filtro === "pendente") {
-    return (
-      classe === "pendente" ||
-      statusId === 2 ||
-      statusId === 5 ||
-      nomeStatus.includes("pendente") ||
-      nomeStatus.includes("reagendamento")
-    );
+    return classe === "pendente" || statusId === 2 || statusId === 5;
   }
 
   if (filtro === "atrasado") {
-    return (
-      classe === "atrasado" ||
-      statusId === 3 ||
-      nomeStatus.includes("atrasad")
-    );
+    return classe === "atrasado" || statusId === 3;
   }
 
   if (filtro === "cancelado") {
-    return (
-      classe === "cancelado" ||
-      statusId === 4 ||
-      nomeStatus.includes("cancel")
-    );
+    return classe === "cancelado" || statusId === 4;
   }
 
   return (
@@ -89,7 +60,7 @@ export default function Dashboard() {
     if (!Array.isArray(agendamentos) || agendamentos.length === 0) return [];
 
     const agora = new Date();
-    const termo = termoPesquisa.trim().toLowerCase();
+    const termo = termoPesquisa.toLowerCase();
 
     return agendamentos
       .filter((item) => {
@@ -144,7 +115,7 @@ export default function Dashboard() {
   }, [agendamentos, dataSelecionada, termoPesquisa, statusSelecionado]);
 
   const temFiltroAtivo = Boolean(
-    dataSelecionada || termoPesquisa.trim() || statusSelecionado !== "TODOS",
+    dataSelecionada || termoPesquisa || statusSelecionado !== "TODOS",
   );
 
   const limparFiltros = () => {
@@ -161,7 +132,7 @@ export default function Dashboard() {
     if (erro) {
       const mensagemSegura =
         typeof erro === "string" &&
-        (erro.trim().startsWith("<!DOCTYPE") || erro.trim().startsWith("<html"))
+        (erro.startsWith("<!DOCTYPE") || erro.startsWith("<html"))
           ? "Rota não encontrada ou resposta inesperada do servidor."
           : typeof erro === "string"
             ? erro
@@ -240,7 +211,7 @@ export default function Dashboard() {
             value={termoPesquisa}
             onChange={(e) => setTermoPesquisa(e.target.value)}
             placeholder="Pesquisar agendamento..."
-            opcoesStatus={OPCOES_STATUS}
+            opcoesStatus={OPCOES_STATUS_AGENDAMENTO}
             statusSelecionado={statusSelecionado}
             onChangeStatus={setStatusSelecionado}
           />

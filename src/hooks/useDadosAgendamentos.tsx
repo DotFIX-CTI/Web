@@ -4,7 +4,7 @@ import {
   STATUS,
   ClasseStatus,
   resolverClasseStatusAgendamento,
-} from "@/utils/statusEquipe";
+} from "@/utils/status";
 
 export { STATUS };
 export const resolverStatusAgendamento = resolverClasseStatusAgendamento;

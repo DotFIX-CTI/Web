@@ -96,8 +96,8 @@ export function useFuncionario({
     e.preventDefault();
     setErro(null);
 
-    const nomeFormatado = nome.trim();
-    const emailFormatado = email.trim();
+    const nomeFormatado = nome;
+    const emailFormatado = email;
 
     if (!nomeFormatado || !emailFormatado) {
       const msg = "Preencha pelo menos o nome e o e-mail.";
@@ -105,7 +105,7 @@ export function useFuncionario({
       return;
     }
 
-    if (!isEdicao && !senha.trim()) {
+    if (!isEdicao && !senha) {
       const msg = "Informe uma senha para o novo funcionário.";
       Erro(msg, undefined);
       return;
@@ -124,11 +124,8 @@ export function useFuncionario({
           removerImagem: removerFoto,
         });
 
-        if (senha.trim()) {
-          await atualizarSenhaFuncionario(
-            funcionario.funcionarioID,
-            senha.trim(),
-          );
+        if (senha) {
+          await atualizarSenhaFuncionario(funcionario.funcionarioID, senha);
         }
 
         toastSucesso("Funcionário atualizado com sucesso!");

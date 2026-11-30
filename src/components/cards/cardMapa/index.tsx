@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { Equipe } from "@/api/equipe";
 import { Agendamento } from "@/api/agendamento";
 import { resolverStatusAgendamento } from "@/hooks/useDadosAgendamentos";
-import { resolverClasseStatusEquipe } from "@/utils/statusEquipe";
+import { resolverClasseStatusEquipe } from "@/utils/status";
 
 const MapaDinamico = dynamic(() => import("@/utils/mapa"), {
   ssr: false,

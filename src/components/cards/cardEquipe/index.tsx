@@ -5,7 +5,7 @@ import Icon from "@/utils/icon";
 import ImagemEquipe from "@/utils/imagemEquipe";
 import ImagemFuncionario from "@/utils/imagemFuncionario";
 import { Equipe } from "@/api/equipe";
-import { resolverClasseStatusEquipe } from "@/utils/statusEquipe";
+import { resolverClasseStatusEquipe } from "@/utils/status";
 import style from "./card.module.css";
 
 interface CardEquipeProps {

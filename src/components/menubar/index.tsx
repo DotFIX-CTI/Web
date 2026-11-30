@@ -4,13 +4,45 @@ import Link from "next/link";
 import Icon from "@/utils/icon";
 import Input from "@/components/input";
 import Button from "@/components/button";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { useVisualizacao } from "@/context/visualizacaoContext";
+import { MAPA_STATUS_AGENDAMENTO_POR_ID } from "@/utils/status";
 import style from "./menubar.module.css";
+
+const OPCOES_STATUS = [
+  { label: "Todos", value: "TODOS", className: "status_todos" },
+  {
+    label: "Concluído",
+    value: "1",
+    className: MAPA_STATUS_AGENDAMENTO_POR_ID[1],
+  },
+  {
+    label: "Pendente",
+    value: "2",
+    className: MAPA_STATUS_AGENDAMENTO_POR_ID[2],
+  },
+  {
+    label: "Atrasado",
+    value: "3",
+    className: MAPA_STATUS_AGENDAMENTO_POR_ID[3],
+  },
+  {
+    label: "Cancelado",
+    value: "4",
+    className: MAPA_STATUS_AGENDAMENTO_POR_ID[4],
+  },
+  {
+    label: "Aguardando Reagendamento",
+    value: "5",
+    className: MAPA_STATUS_AGENDAMENTO_POR_ID[5],
+  },
+];
 
 export default function Menubar() {
   const pathname = usePathname();
   const isVisualizacao = pathname === "/visualizacao";
+  const [filtroAberto, setFiltroAberto] = useState(false);
 
   const {
     buscaAberta,
@@ -19,14 +51,31 @@ export default function Menubar() {
     setTermoBusca,
     apenasHistorico,
     setApenasHistorico,
+    statusFiltro,
+    setStatusFiltro,
   } = useVisualizacao();
 
   const handleToggleBusca = () => {
+    setFiltroAberto(false);
     setBuscaAberta((prev) => {
       if (prev) setTermoBusca("");
       return !prev;
     });
   };
+
+  const handleToggleFiltro = () => {
+    setBuscaAberta(false);
+    setFiltroAberto((prev) => !prev);
+  };
+
+  const handleSelecionarStatus = (valor: string) => {
+    setStatusFiltro((atual) =>
+      atual === valor && valor !== "TODOS" ? "TODOS" : valor,
+    );
+    setFiltroAberto(false);
+  };
+
+  const temFiltroStatus = statusFiltro !== "TODOS";
 
   return (
     <>
@@ -77,6 +126,14 @@ export default function Menubar() {
                 className={`${style.option} ${apenasHistorico ? style.active : style.inactive}`}
               />
               <Button
+                icon="filter"
+                noText
+                onClick={handleToggleFiltro}
+                aria-pressed={filtroAberto || temFiltroStatus}
+                title="Filtrar por status"
+                className={`${style.option} ${filtroAberto || temFiltroStatus ? style.active : style.inactive}`}
+              />
+              <Button
                 icon="search"
                 noText
                 onClick={handleToggleBusca}
@@ -88,6 +145,31 @@ export default function Menubar() {
           </div>
         )}
       </nav>
+
+      {isVisualizacao && filtroAberto && (
+        <div
+          className={style.filterFloating}
+          role="group"
+          aria-label="Filtrar por status"
+        >
+          {OPCOES_STATUS.map((opcao) => {
+            const ativo = statusFiltro === opcao.value;
+            return (
+              <button
+                key={opcao.value}
+                type="button"
+                aria-pressed={ativo}
+                onClick={() => handleSelecionarStatus(opcao.value)}
+                className={`${style.filterChip} ${
+                  opcao.className ? `${opcao.className}_bg` : ""
+                } ${ativo ? style.filterChipActive : ""}`}
+              >
+                {opcao.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {isVisualizacao && buscaAberta && (
         <div className={style.searchFloating}>

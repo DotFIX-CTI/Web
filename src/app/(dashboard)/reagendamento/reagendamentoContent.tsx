@@ -5,9 +5,9 @@ import Main from "@/utils/main";
 import Button from "@/components/button";
 import Pesquisa from "@/components/pesquisa";
 import CardReagendamento from "@/components/cards/cardReagendamento";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useEquipes } from "@/hooks/useEquipes";
-import { useState, useMemo } from "react";
 import { toastSucesso, toastErro } from "@/utils/toast";
 import { formatarDataEHora } from "@/utils/formatarData";
 import { useAgendamentos } from "@/hooks/useAgendamentos";
@@ -32,7 +32,7 @@ export default function ReagendamentoContent({
 
   // Lista de agendamentos filtrados
   const agendamentosFiltrados = useMemo(() => {
-    const termo = termoPesquisa.trim().toLowerCase();
+    const termo = termoPesquisa.toLowerCase();
     if (!termo) return agendamentos;
 
     return agendamentos.filter((a) => {

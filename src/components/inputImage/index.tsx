@@ -85,7 +85,7 @@ export default function InputImage({
   const previewUrl =
     currentVal instanceof File
       ? obterUrlArquivo(currentVal)
-      : typeof currentVal === "string" && currentVal.trim()
+      : typeof currentVal === "string" && currentVal
         ? obterUrlImagem(currentVal)
         : null;
 

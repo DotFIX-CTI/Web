@@ -100,6 +100,45 @@
   }
 }
 
+.filterFloating {
+  position: fixed;
+  left: 48px;
+  top: calc(37.5vh + 210px);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 280px;
+  padding: var(--size4);
+  border-radius: 0 var(--size3) var(--size3) 0;
+  background-color: var(--primary-surface);
+  border: 2px solid var(--primary);
+  animation: slideInSearch 0.2s ease forwards;
+}
+
+.filterChip {
+  border: none;
+  padding: 4px 10px;
+  border-radius: var(--size3);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+  transition:
+    opacity 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.filterChip:hover {
+  opacity: 0.95;
+}
+
+.filterChipActive {
+  opacity: 1;
+  box-shadow: 0 0 0 2px currentColor;
+}
+
 .searchFloating {
   width: 300px;
   padding: var(--size6);
@@ -125,7 +164,7 @@
   background-repeat: no-repeat;
   position: fixed;
   left: 48px;
-  top: calc(37.5vh + 255px);
+  top: calc(37.5vh + 266px);
   z-index: 20;
   pointer-events: none;
   animation: slideInSearch 0.2s ease forwards;
@@ -180,6 +219,16 @@
     width: 100%;
     height: 100%;
     border-radius: 0;
+  }
+
+  .filterFloating {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+    top: auto;
+    bottom: 64px;
+    border-radius: var(--size3);
+    z-index: 30;
   }
 
   .searchFloating {

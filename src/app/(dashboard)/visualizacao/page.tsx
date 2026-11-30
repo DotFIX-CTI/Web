@@ -4,22 +4,15 @@ import Main from "@/utils/main";
 import Card from "@/components/cards/card";
 import { useMemo } from "react";
 import { Agendamento } from "@/api/agendamento";
+import { normalizarTexto } from "@/utils/formatarTexto";
 import { useAgendamentos } from "@/hooks/useAgendamentos";
 import { obterDadosAgendamento } from "@/utils/agendamento";
 import { useVisualizacao } from "@/context/visualizacaoContext";
 import style from "./visualizacao.module.css";
 
-function normalizarTexto(texto: string): string {
-  return texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
-
 export default function Visualizacao() {
   const { agendamentos, carregando, erro } = useAgendamentos();
-  const { termoBusca, apenasHistorico } = useVisualizacao();
+  const { termoBusca, apenasHistorico, statusFiltro } = useVisualizacao();
 
   const agendamentosPorData = useMemo(() => {
     const busca = normalizarTexto(termoBusca);
@@ -28,6 +21,15 @@ export default function Visualizacao() {
     inicioHoje.setHours(0, 0, 0, 0);
 
     const filtrados = agendamentos.filter((item) => {
+      if (statusFiltro !== "TODOS") {
+        const statusId = String(
+          item.statusAgendamento?.statusAgendamentoID ?? "",
+        );
+        if (statusId !== statusFiltro) {
+          return false;
+        }
+      }
+
       const { dataAgendamento, equipeExibida } = obterDadosAgendamento(item);
 
       const dataItem = dataAgendamento ? new Date(dataAgendamento) : null;
@@ -76,9 +78,12 @@ export default function Visualizacao() {
       acc[chaveData].push(item);
       return acc;
     }, {});
-  }, [agendamentos, termoBusca, apenasHistorico]);
+  }, [agendamentos, termoBusca, apenasHistorico, statusFiltro]);
 
   const secoes = Object.entries(agendamentosPorData);
+  const temFiltroAtivo = Boolean(
+    termoBusca || apenasHistorico || statusFiltro !== "TODOS",
+  );
 
   if (carregando || erro || secoes.length === 0) {
     return (
@@ -89,7 +94,7 @@ export default function Visualizacao() {
           <h3>{erro}</h3>
         ) : (
           <h1>
-            {termoBusca || apenasHistorico
+            {temFiltroAtivo
               ? "Nenhum agendamento corresponde ao filtro."
               : "Nenhum agendamento encontrado."}
           </h1>

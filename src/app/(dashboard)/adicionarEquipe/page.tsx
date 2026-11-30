@@ -113,7 +113,7 @@ function FormularioEquipe({ idEdicao, equipe }: FormularioEquipeProps) {
   );
 
   const funcionariosFiltrados = useMemo(() => {
-    const termo = termoPesquisa.trim().toLowerCase();
+    const termo = termoPesquisa.toLowerCase();
     if (!termo) return funcionariosDisponiveis;
 
     return funcionariosDisponiveis.filter(
@@ -124,7 +124,7 @@ function FormularioEquipe({ idEdicao, equipe }: FormularioEquipeProps) {
   }, [funcionariosDisponiveis, termoPesquisa]);
 
   const handleSalvar = async () => {
-    if (!nomeEquipe.trim()) {
+    if (!nomeEquipe) {
       toastErro("Por favor, informe o nome da equipe.");
       return;
     }

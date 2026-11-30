@@ -2,6 +2,7 @@
   position: relative;
   display: flex;
   align-items: center;
+  width: 100%;
 }
 
 .pesquisa svg {
@@ -23,14 +24,20 @@
     box-shadow 0.15s ease-in-out;
 }
 
+.pesquisa_input:focus {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--foreground) 18%, transparent);
+}
+
 .option {
-  padding: 0.25rem 0.75rem;
-  border-radius: 9999px;
-  font-size: 0.875rem;
+  border: none;
+  padding: 0.35rem 0.65rem;
+  border-radius: var(--size3);
+  font-size: 0.75rem;
   font-weight: 500;
+  font-family: inherit;
   cursor: pointer;
   opacity: 0.75;
-  transition:
+  transition:   
     opacity 0.15s ease,
     transform 0.15s ease,
     box-shadow 0.15s ease;
@@ -40,12 +47,12 @@
   opacity: 0.95;
 }
 
-.option_ativo {
-  opacity: 1;
-  transform: translateY(-1px);
-  box-shadow: 0 0 0 2px currentColor;
+.option_inativo {
+  opacity: 0.5;
 }
 
-.option_inativo {
-  color: var(--white);
+.option_ativo {
+  opacity: 1;
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 2px currentColor;
 }

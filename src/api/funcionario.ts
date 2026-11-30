@@ -52,7 +52,7 @@ export function obterUrlImagem(
   funcionarioID?: number | null,
 ): string {
   if (url) {
-    const limpa = url.trim();
+    const limpa = url;
     if (
       limpa.startsWith("blob:") ||
       limpa.startsWith("data:") ||

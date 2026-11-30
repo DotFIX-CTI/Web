@@ -6,19 +6,14 @@ import Pesquisa from "@/components/pesquisa";
 import CardEquipe from "@/components/cards/cardEquipe";
 import { useEquipes } from "@/hooks/useEquipes";
 import { useRef, useState, useMemo } from "react";
+import { normalizarTexto } from "@/utils/formatarTexto";
+import { OPCOES_STATUS_EQUIPE } from "@/utils/status";
 import style from "./equipe.module.css";
 
-function normalizarTexto(texto: string): string {
-  return texto
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim();
-}
-
 export default function Equipes() {
-  const { carregando, equipes } = useEquipes();
+  const { carregando, equipes = [] } = useEquipes();
   const [termoPesquisa, setTermoPesquisa] = useState("");
+  const [statusSelecionado, setStatusSelecionado] = useState<string>("TODOS");
 
   const scrollRef = useRef<HTMLElement>(null);
 
@@ -32,31 +27,49 @@ export default function Equipes() {
   };
 
   const equipesFiltradas = useMemo(() => {
+    if (!Array.isArray(equipes)) return [];
+
     const termo = normalizarTexto(termoPesquisa);
-    if (!termo) return equipes;
 
     return equipes.filter((eq) => {
-      const nome = normalizarTexto(eq.nomeEquipe || "");
-      const funcionario1 = normalizarTexto(eq.funcionarios?.[0]?.nome || "");
-      const funcionario2 = normalizarTexto(eq.funcionarios?.[1]?.nome || "");
+      if (!eq) return false;
 
-      return (
-        nome.includes(termo) ||
-        funcionario1.includes(termo) ||
-        funcionario2.includes(termo)
+      if (statusSelecionado !== "TODOS") {
+        const statusId = String(eq.statusEquipe?.statusEquipeID ?? "");
+        const nomeStatus = normalizarTexto(eq.statusEquipe?.nomeStatus ?? "");
+
+        const bateStatus =
+          statusId === statusSelecionado ||
+          (statusSelecionado === "1" && nomeStatus === "livre") ||
+          (statusSelecionado === "2" && nomeStatus === "ocupado");
+
+        if (!bateStatus) return false;
+      }
+
+      if (!termo) return true;
+
+      const nomeEquipe = normalizarTexto(eq.nomeEquipe || "");
+      const bateFuncionario = (eq.funcionarios ?? []).some((func) =>
+        normalizarTexto(func?.nome || "").includes(termo),
       );
+
+      return nomeEquipe.includes(termo) || bateFuncionario;
     });
-  }, [equipes, termoPesquisa]);
+  }, [equipes, termoPesquisa, statusSelecionado]);
 
   return (
     <Main className={`${style.container}`}>
       <div className={`center between gap-12 ${style.info}`}>
         <h1>Equipes do Sistema</h1>
-        <div className={`flex gap-4 ${style.filtro}`}>
+        <div className={`center gap-4 ${style.filtro}`}>
           <Pesquisa
             value={termoPesquisa}
             onChange={(e) => setTermoPesquisa(e.target.value)}
             placeholder="Pesquisar equipes ou funcionários..."
+            opcoesStatus={OPCOES_STATUS_EQUIPE}
+            statusSelecionado={statusSelecionado}
+            onChangeStatus={setStatusSelecionado}
+            iconOption
           />
           <div className="flex gap-2">
             <Button icon="add" link="/adicionarEquipe">
