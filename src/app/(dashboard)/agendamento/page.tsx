@@ -23,19 +23,57 @@ import { useAgendamento } from "@/hooks/useAgendamento";
 import {
   Agendamento as AgendamentoType,
   AtualizarAgendamentoPayload,
+  CardSugestaoDto,
   CriarAgendamentoPayload,
   cadastrarAgendamento,
   atualizarAgendamento,
+  sugerir,
 } from "@/api/agendamento";
 import { obterUrlImagem } from "@/api/funcionario";
-import { RequisicaoError } from "@/api/domainException";
-import { formatarTelefone } from "@/utils/formatarTexto";
+import { DomainException, RequisicaoError } from "@/api/domainException";
+import { formatarTelefone, normalizarTexto } from "@/utils/formatarTexto";
+import { formatarDataLocal } from "@/utils/formatarData";
 import { useSearchParams, useRouter } from "next/navigation";
 import style from "./agendamento.module.css";
 
 const FALLBACK_AVATAR = "/img/user.png";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const TOTAL_SUGESTOES = 10;
+
+function obterDataAgendamento(valor?: string | null): Date | null {
+  if (!valor) return null;
+  const parsed = formatarDataLocal(valor);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+}
+
+function obterHoraAgendamento(valor?: string | null): string {
+  if (!valor) return "09:00";
+  const parsed = formatarDataLocal(valor);
+  if (Number.isNaN(parsed.getTime())) return "09:00";
+  const horas = String(parsed.getHours()).padStart(2, "0");
+  const minutos = String(parsed.getMinutes()).padStart(2, "0");
+  return `${horas}:${minutos}`;
+}
+
+function formatarDataHoraLocal(data: Date, hora: string): string {
+  const [horaNumero = 0, minutoNumero = 0] = hora.split(":").map(Number);
+  const dia = new Date(
+    data.getFullYear(),
+    data.getMonth(),
+    data.getDate(),
+    horaNumero,
+    minutoNumero,
+    0,
+  );
+
+  const ano = dia.getFullYear();
+  const mes = String(dia.getMonth() + 1).padStart(2, "0");
+  const diaMes = String(dia.getDate()).padStart(2, "0");
+  const horas = String(dia.getHours()).padStart(2, "0");
+  const minutos = String(dia.getMinutes()).padStart(2, "0");
+
+  return `${ano}-${mes}-${diaMes}T${horas}:${minutos}:00`;
+}
 
 type CampoFormulario =
   | "nomeCliente"
@@ -91,6 +129,21 @@ const opcoesEstados: Option[] = Object.entries(estado).map(([sigla, nome]) => ({
   label: nome,
   value: sigla.toUpperCase(),
 }));
+
+function normalizarEstado(valor?: string | null): string {
+  const limpo = valor?.trim();
+  if (!limpo) return "";
+
+  const sigla = limpo.toLowerCase();
+  if (sigla in estado) return sigla.toUpperCase();
+
+  const alvo = normalizarTexto(limpo);
+  const encontrado = Object.entries(estado).find(
+    ([, nome]) => normalizarTexto(nome) === alvo,
+  );
+
+  return encontrado ? encontrado[0].toUpperCase() : limpo.toUpperCase();
+}
 
 function resolverImagemEquipe(imgUrl?: string | null): string {
   const limpa = imgUrl?.trim();
@@ -227,16 +280,21 @@ function FormularioAgendamento({
   const [equipeIdSelecionada, setEquipeIdSelecionada] = useState(() =>
     agendamento?.equipe?.equipeID ? String(agendamento.equipe.equipeID) : "",
   );
-  const [dataSelecionada, setDataSelecionada] = useState<string>(
-    () => agendamento?.dataAgendamento ?? "",
+  const [dataDia, setDataDia] = useState<Date | null>(() =>
+    obterDataAgendamento(agendamento?.dataAgendamento),
   );
+  const [horaSelecionada, setHoraSelecionada] = useState(() =>
+    obterHoraAgendamento(agendamento?.dataAgendamento),
+  );
+  const [sugestoes, setSugestoes] = useState<CardSugestaoDto[]>([]);
+  const [erroSugestoes, setErroSugestoes] = useState<string | null>(null);
 
   const opcoesCep = useMemo(
     () => ({
       cepInicial: agendamento?.cep ?? "",
       enderecoInicial: agendamento
         ? {
-            estado: agendamento.estado ?? "",
+            estado: normalizarEstado(agendamento.estado),
             rua: agendamento.logradouro ?? "",
             bairro: agendamento.bairro ?? "",
             cidade: agendamento.cidade ?? "",
@@ -256,6 +314,63 @@ function FormularioAgendamento({
     handleCepChange,
     handleEnderecoChange,
   } = useBuscarCep(opcoesCep);
+
+  const ufAtual = (endereco.estado || "").trim().toUpperCase();
+
+  const dataSelecionada = useMemo(
+    () => (dataDia ? formatarDataHoraLocal(dataDia, horaSelecionada) : ""),
+    [dataDia, horaSelecionada],
+  );
+
+  const enderecoParaSugestao = useMemo(() => {
+    const cepDigitos = cep.replace(/\D/g, "");
+    if (cepDigitos.length !== 8) return null;
+
+    const logradouro = endereco.rua.trim();
+    const bairro = endereco.bairro.trim();
+    const cidade = endereco.cidade.trim();
+    const numero = endereco.numero.trim();
+
+    if (!logradouro || !bairro || !cidade || !ufAtual) return null;
+
+    return {
+      cep: cepDigitos,
+      logradouro,
+      bairro,
+      cidade,
+      estado: ufAtual,
+      ...(numero ? { numero } : {}),
+    };
+  }, [cep, endereco, ufAtual]);
+
+  useEffect(() => {
+    if (!fase || !enderecoParaSugestao) return;
+
+    let cancelado = false;
+
+    sugerir(enderecoParaSugestao)
+      .then((resultado) => {
+        if (cancelado) return;
+        setSugestoes(
+          Array.isArray(resultado.sugestoes) ? resultado.sugestoes : [],
+        );
+        setErroSugestoes(null);
+      })
+      .catch((error: unknown) => {
+        if (cancelado) return;
+        setSugestoes([]);
+        setErroSugestoes(
+          DomainException(
+            error,
+            "Não foi possível gerar sugestões de equipes.",
+          ),
+        );
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [fase, enderecoParaSugestao]);
 
   // Limpa timers pendentes ao desmontar
   useEffect(() => {
@@ -323,8 +438,22 @@ function FormularioAgendamento({
       erros.equipe = "Selecione uma equipe.";
     }
 
-    if (!dataSelecionada) {
+    if (!dataDia) {
       erros.dataAgendamento = "Selecione uma data para o agendamento.";
+    } else if (!horaSelecionada.trim()) {
+      erros.dataAgendamento = "Informe o horário do agendamento.";
+    } else {
+      const [horaNumero, minutoNumero] = horaSelecionada.split(":").map(Number);
+
+      if (!Number.isFinite(horaNumero) || !Number.isFinite(minutoNumero)) {
+        erros.dataAgendamento = "Informe o horário do agendamento.";
+      } else if (horaNumero < 8 || horaNumero > 17) {
+        erros.dataAgendamento =
+          "O horário deve estar dentro do expediente (08:00 às 18:00).";
+      } else if (dataDia.getDay() === 0 || dataDia.getDay() === 6) {
+        erros.dataAgendamento =
+          "Não realizamos agendamentos aos finais de semana.";
+      }
     }
 
     return erros;
@@ -336,7 +465,8 @@ function FormularioAgendamento({
     cep,
     endereco,
     equipeIdSelecionada,
-    dataSelecionada,
+    dataDia,
+    horaSelecionada,
   ]);
 
   const transicionarFase = useCallback(
@@ -400,11 +530,27 @@ function FormularioAgendamento({
     [equipeAtual],
   );
 
-  const dataCalendario = useMemo(() => {
-    if (!dataSelecionada) return undefined;
-    const parsed = new Date(dataSelecionada);
-    return Number.isNaN(parsed.getTime()) ? undefined : parsed;
-  }, [dataSelecionada]);
+  const aplicarSugestao = useCallback(
+    (sugestao: CardSugestaoDto) => {
+      const data = formatarDataLocal(sugestao.dataHoraSugerida);
+
+      if (!Number.isNaN(data.getTime())) {
+        setDataDia(
+          new Date(data.getFullYear(), data.getMonth(), data.getDate()),
+        );
+        setHoraSelecionada(
+          `${String(data.getHours()).padStart(2, "0")}:${String(
+            data.getMinutes(),
+          ).padStart(2, "0")}`,
+        );
+      }
+
+      setEquipeIdSelecionada(String(sugestao.equipeID));
+      limparErroCampo("equipe");
+      limparErroCampo("dataAgendamento");
+    },
+    [limparErroCampo],
+  );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -628,15 +774,18 @@ function FormularioAgendamento({
                 />
                 <div className={style.estadoWrapper}>
                   <div className={style.uf}>
-                    <p>{endereco.estado || "--"}</p>
+                    <p>{ufAtual || "--"}</p>
                   </div>
                   <Select
                     label="Estado"
                     placeholder="Selecione o estado"
                     options={opcoesEstados}
-                    value={endereco.estado}
+                    value={ufAtual}
                     onChange={(valor: string) => {
-                      handleEnderecoChange("estado", valor);
+                      handleEnderecoChange(
+                        "estado",
+                        valor.trim().toUpperCase(),
+                      );
                       limparErroCampo("estado");
                     }}
                     required
@@ -816,9 +965,9 @@ function FormularioAgendamento({
             <div className="flex_c gap-1">
               <Calendario
                 compact
-                dataInicial={dataCalendario}
+                dataInicial={dataDia}
                 onSelectDate={(novaData) => {
-                  setDataSelecionada(novaData ? novaData.toISOString() : "");
+                  setDataDia(novaData);
                   limparErroCampo("dataAgendamento");
                 }}
               />
@@ -830,12 +979,50 @@ function FormularioAgendamento({
             </div>
           </div>
 
-          <div className={`scroll ${style.sugestoesScroll}`}>
-            <div className={style.sugestoesLista}>
-              {Array.from({ length: TOTAL_SUGESTOES }).map((_, index) => (
-                <CardSugestao key={index} />
-              ))}
+          <div className="flex_c">
+            <div className={`scroll ${style.sugestoesScroll}`}>
+              <div className={style.sugestoesLista}>
+                {!enderecoParaSugestao ? (
+                  <p className="p-4 text-center">
+                    Preencha o endereço completo para receber sugestões.
+                  </p>
+                ) : erroSugestoes ? (
+                  <p className="p-4 text-center">{erroSugestoes}</p>
+                ) : sugestoes.length === 0 ? (
+                  <p className="p-4 text-center">
+                    Nenhuma sugestão de equipe e horário disponível.
+                  </p>
+                ) : (
+                  sugestoes.map((sugestao) => (
+                    <CardSugestao
+                      key={`${sugestao.equipeID}-${sugestao.dataHoraSugerida}`}
+                      dataHoraSugerida={sugestao.dataHoraSugerida}
+                      nomeEquipe={sugestao.nomeEquipe}
+                      motivoProximidade={sugestao.motivoProximidade}
+                      distanciaKm={sugestao.distanciaKm}
+                      ativo={
+                        String(sugestao.equipeID) === equipeIdSelecionada &&
+                        sugestao.dataHoraSugerida === dataSelecionada
+                      }
+                      onClick={() => aplicarSugestao(sugestao)}
+                    />
+                  ))
+                )}
+              </div>
             </div>
+            <Input
+              label="Horário"
+              type="time"
+              min="08:00"
+              max="17:00"
+              step={1800}
+              value={horaSelecionada}
+              onChange={(e) => {
+                setHoraSelecionada(e.target.value);
+                limparErroCampo("dataAgendamento");
+              }}
+              required
+            />
           </div>
         </div>
 

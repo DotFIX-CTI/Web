@@ -66,7 +66,7 @@ export function useBuscarCep(opcoes: UseBuscarCepOptions = {}) {
 
       setEndereco((prev) => ({
         ...prev,
-        estado: data.uf ? data.uf.toUpperCase() : "",
+        estado: data.uf ? data.uf.trim().toUpperCase() : "",
         rua: data.logradouro || "",
         bairro: data.bairro || "",
         cidade: data.localidade || "",
