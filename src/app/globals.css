@@ -516,7 +516,6 @@
   --toastify-font-family: var(--font-inter), sans-serif;
 }
 
-/* 72px = altura do botão de tema fixo no canto inferior */
 body .Toastify__toast-container--bottom-right {
   right: var(--size4);
   bottom: var(--size9);
@@ -572,7 +571,6 @@ body .Toastify__toast {
     --toastify-toast-width: 100%;
   }
 
-  /* Acima da barra inferior (56px) e do botão de tema (72px) */
   body .Toastify__toast-container--bottom-right {
     left: var(--size3);
     right: var(--size3);
