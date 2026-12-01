@@ -30,9 +30,14 @@ import {
   sugerir,
 } from "@/api/agendamento";
 import { obterUrlImagem } from "@/api/funcionario";
+import { obterUrlImagemEquipe } from "@/api/equipe";
 import { DomainException, RequisicaoError } from "@/api/domainException";
 import { formatarTelefone, normalizarTexto } from "@/utils/formatarTexto";
-import { formatarDataLocal } from "@/utils/formatarData";
+import {
+  formatarDataLocal,
+  formatarHora,
+  montarDataHoraLocal,
+} from "@/utils/formatarData";
 import { useSearchParams, useRouter } from "next/navigation";
 import style from "./agendamento.module.css";
 
@@ -47,32 +52,7 @@ function obterDataAgendamento(valor?: string | null): Date | null {
 }
 
 function obterHoraAgendamento(valor?: string | null): string {
-  if (!valor) return "09:00";
-  const parsed = formatarDataLocal(valor);
-  if (Number.isNaN(parsed.getTime())) return "09:00";
-  const horas = String(parsed.getHours()).padStart(2, "0");
-  const minutos = String(parsed.getMinutes()).padStart(2, "0");
-  return `${horas}:${minutos}`;
-}
-
-function formatarDataHoraLocal(data: Date, hora: string): string {
-  const [horaNumero = 0, minutoNumero = 0] = hora.split(":").map(Number);
-  const dia = new Date(
-    data.getFullYear(),
-    data.getMonth(),
-    data.getDate(),
-    horaNumero,
-    minutoNumero,
-    0,
-  );
-
-  const ano = dia.getFullYear();
-  const mes = String(dia.getMonth() + 1).padStart(2, "0");
-  const diaMes = String(dia.getDate()).padStart(2, "0");
-  const horas = String(dia.getHours()).padStart(2, "0");
-  const minutos = String(dia.getMinutes()).padStart(2, "0");
-
-  return `${ano}-${mes}-${diaMes}T${horas}:${minutos}:00`;
+  return (valor && formatarHora(valor)) || "09:00";
 }
 
 type CampoFormulario =
@@ -143,21 +123,6 @@ function normalizarEstado(valor?: string | null): string {
   );
 
   return encontrado ? encontrado[0].toUpperCase() : limpo.toUpperCase();
-}
-
-function resolverImagemEquipe(imgUrl?: string | null): string {
-  const limpa = imgUrl?.trim();
-  if (!limpa) return FALLBACK_AVATAR;
-  if (/^(data:|blob:|https?:\/\/)/i.test(limpa) || limpa.startsWith("/img/")) {
-    return limpa;
-  }
-
-  const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "")
-    .replace(/\/+$/, "")
-    .replace(/\/api$/i, "");
-  const caminho = limpa.startsWith("/") ? limpa : `/${limpa}`;
-
-  return baseUrl ? `${baseUrl}${caminho}` : caminho;
 }
 
 function normalizarCampoApi(chave: string): CampoFormulario | undefined {
@@ -318,7 +283,7 @@ function FormularioAgendamento({
   const ufAtual = (endereco.estado || "").trim().toUpperCase();
 
   const dataSelecionada = useMemo(
-    () => (dataDia ? formatarDataHoraLocal(dataDia, horaSelecionada) : ""),
+    () => (dataDia ? montarDataHoraLocal(dataDia, horaSelecionada) : ""),
     [dataDia, horaSelecionada],
   );
 
@@ -515,7 +480,7 @@ function FormularioAgendamento({
       equipes.map((equipe) => ({
         label: equipe.nomeEquipe,
         value: String(equipe.equipeID),
-        imagem: resolverImagemEquipe(equipe.imgUrl),
+        imagem: obterUrlImagemEquipe(equipe.imgUrl),
       })),
     [equipes],
   );
@@ -526,7 +491,7 @@ function FormularioAgendamento({
   );
 
   const imagemEquipeAtual = useMemo(
-    () => resolverImagemEquipe(equipeAtual?.imgUrl),
+    () => obterUrlImagemEquipe(equipeAtual?.imgUrl),
     [equipeAtual],
   );
 

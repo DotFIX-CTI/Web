@@ -1,10 +1,10 @@
 import secureLocalStorage from "react-secure-storage";
-import { api } from "@/api/api";
+import { api, CHAVE_FUNCIONARIO, CHAVE_TOKEN } from "@/api/api";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Erro } from "@/api/domainException";
 import { Funcionario } from "@/api/funcionario";
-import { toastErro, toastSucesso } from "@/utils/toast";
+import { toastSucesso } from "@/utils/toast";
 import { extrairFuncionarioDoToken } from "@/api/auth";
 
 interface LoginResponse {
@@ -15,8 +15,8 @@ interface LoginResponse {
 function obterSessaoInicial(): Funcionario | null {
   if (typeof window === "undefined") return null;
 
-  const tokenSalvo = secureLocalStorage.getItem("Token");
-  const userSalvo = secureLocalStorage.getItem("Funcionario");
+  const tokenSalvo = secureLocalStorage.getItem(CHAVE_TOKEN);
+  const userSalvo = secureLocalStorage.getItem(CHAVE_FUNCIONARIO);
 
   if (tokenSalvo && userSalvo) {
     return userSalvo as Funcionario;
@@ -33,13 +33,6 @@ export function useAuth() {
   const [erro, setErro] = useState<string | null>(null);
   const router = useRouter();
 
-  useEffect(() => {
-    if (erro) {
-      toastErro(erro);
-    }
-  }, [erro]);
-
-  // LOGIN
   async function login(email: string, senha: string) {
     setLoading(true);
     setErro(null);
@@ -58,8 +51,8 @@ export function useAuth() {
         throw new Error("Resposta de autenticação inválida do servidor.");
       }
 
-      secureLocalStorage.setItem("Token", token);
-      secureLocalStorage.setItem("Funcionario", funcionarioLogado);
+      secureLocalStorage.setItem(CHAVE_TOKEN, token);
+      secureLocalStorage.setItem(CHAVE_FUNCIONARIO, funcionarioLogado);
 
       setFuncionario(funcionarioLogado);
       toastSucesso("Login realizado com sucesso!");
@@ -67,16 +60,15 @@ export function useAuth() {
     } catch (error: unknown) {
       const mensagem =
         error instanceof Error ? error.message : "Erro ao realizar login.";
-      Erro(mensagem, error);
+      Erro(mensagem, error, setErro);
     } finally {
       setLoading(false);
     }
   }
 
-  // LOGOUT
   function logout() {
-    secureLocalStorage.removeItem("Token");
-    secureLocalStorage.removeItem("Funcionario");
+    secureLocalStorage.removeItem(CHAVE_TOKEN);
+    secureLocalStorage.removeItem(CHAVE_FUNCIONARIO);
     setFuncionario(null);
     router.push("/");
   }

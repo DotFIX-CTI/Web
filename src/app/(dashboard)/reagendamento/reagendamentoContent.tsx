@@ -12,7 +12,12 @@ import { useState, useMemo } from "react";
 import { useEquipes } from "@/hooks/useEquipes";
 import { useReagendamentos } from "@/hooks/useReagendamentos";
 import { toastSucesso, toastErro } from "@/utils/toast";
-import { formatarDataLocal, formatarDataEHora } from "@/utils/formatarData";
+import {
+  formatarDataLocal,
+  formatarDataEHora,
+  formatarHoraData,
+  montarDataHoraLocal,
+} from "@/utils/formatarData";
 import { obterDadosAgendamento } from "@/utils/agendamento";
 import { obterUrlImagem } from "@/api/funcionario";
 import { obterUrlImagemEquipe } from "@/api/equipe";
@@ -27,12 +32,6 @@ interface SelecaoReagendamento {
   equipeID: string;
   data: Date | null;
   hora: string;
-}
-
-function formatarHoraSelecionada(data: Date): string {
-  const horas = String(data.getHours()).padStart(2, "0");
-  const minutos = String(data.getMinutes()).padStart(2, "0");
-  return `${horas}:${minutos}`;
 }
 
 function criarSelecao(
@@ -53,28 +52,8 @@ function criarSelecao(
     data: dataValida
       ? new Date(data.getFullYear(), data.getMonth(), data.getDate())
       : null,
-    hora: dataValida ? formatarHoraSelecionada(data) : "09:00",
+    hora: dataValida ? formatarHoraData(data) : "09:00",
   };
-}
-
-function formatarDataHoraLocal(data: Date, hora: string): string {
-  const [horaNumero = 0, minutoNumero = 0] = hora.split(":").map(Number);
-  const dia = new Date(
-    data.getFullYear(),
-    data.getMonth(),
-    data.getDate(),
-    horaNumero,
-    minutoNumero,
-    0,
-  );
-
-  const ano = dia.getFullYear();
-  const mes = String(dia.getMonth() + 1).padStart(2, "0");
-  const diaMes = String(dia.getDate()).padStart(2, "0");
-  const horas = String(dia.getHours()).padStart(2, "0");
-  const minutos = String(dia.getMinutes()).padStart(2, "0");
-
-  return `${ano}-${mes}-${diaMes}T${horas}:${minutos}:00`;
 }
 
 export default function ReagendamentoContent({
@@ -204,7 +183,7 @@ export default function ReagendamentoContent({
       setSalvando(true);
       await confirmar(agendamentoAtivo.agendamentoID, {
         equipeID,
-        novaDataAgendamento: formatarDataHoraLocal(selecao.data, selecao.hora),
+        novaDataAgendamento: montarDataHoraLocal(selecao.data, selecao.hora),
       });
 
       toastSucesso("Reagendamento confirmado com sucesso!");

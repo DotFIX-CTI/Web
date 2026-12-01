@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Icon from "@/utils/icon";
 import { Agendamento } from "@/api/agendamento";
-import { formatarData, formatarHora } from "@/utils/formatarData";
 import { useDadosAgendamento } from "@/hooks/useDadosAgendamentos";
 import style from "./card.module.css";
 
@@ -19,7 +18,8 @@ export default function Card({
     nomeStatus,
     enderecoCompleto,
     equipeExibida,
-    dataAgendamento,
+    dataFormatada,
+    horaFormatada,
   } = useDadosAgendamento(agendamento, nomeEquipe);
 
   return (
@@ -36,9 +36,9 @@ export default function Card({
         <div className="flex_c gap-2">
           <h5>{equipeExibida}</h5>
 
-          {dataAgendamento && (
+          {dataFormatada && (
             <p>
-              {formatarData(dataAgendamento)} às {formatarHora(dataAgendamento)}
+              {dataFormatada} às {horaFormatada}
             </p>
           )}
 

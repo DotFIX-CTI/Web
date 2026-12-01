@@ -26,9 +26,7 @@ export function useEquipes() {
       })
       .catch((error: unknown) => {
         if (cancelado) return;
-        console.error(error);
-        Erro("Não foi possível carregar as equipes.", error);
-        setErro("Não foi possível carregar as equipes.");
+        Erro("Não foi possível carregar as equipes.", error, setErro);
       })
       .finally(() => {
         if (cancelado) return;
@@ -49,9 +47,7 @@ export function useEquipes() {
       setEquipes(dados);
       return dados;
     } catch (error: unknown) {
-      console.error(error);
-      Erro("Não foi possível carregar as equipes.", error);
-      setErro("Não foi possível carregar as equipes.");
+      Erro("Não foi possível carregar as equipes.", error, setErro);
     } finally {
       setCarregando(false);
     }

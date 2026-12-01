@@ -1,5 +1,4 @@
 import { Agendamento } from "@/api/agendamento";
-import { formatarData, formatarHora } from "@/utils/formatarData";
 import { useDadosAgendamento } from "@/hooks/useDadosAgendamentos";
 
 interface CardDataProps {
@@ -8,21 +7,16 @@ interface CardDataProps {
 }
 
 export default function CardData({ agendamento, nomeEquipe }: CardDataProps) {
-  const { classeStatus, equipeExibida } = useDadosAgendamento(
-    agendamento,
-    nomeEquipe,
-  );
-
-  const hora = formatarHora(agendamento.dataAgendamento);
-  const data = formatarData(agendamento.dataAgendamento);
+  const { classeStatus, equipeExibida, dataFormatada, horaFormatada } =
+    useDadosAgendamento(agendamento, nomeEquipe);
 
   return (
     <article className={`card gap-2 ${classeStatus}`} style={{ width: "100%" }}>
       <div className="flex_c">
-        <h4>{data}</h4>
-        <p>{hora}</p>
+        <h4>{dataFormatada}</h4>
+        <p>{horaFormatada}</p>
       </div>
-      <h5>{nomeEquipe || equipeExibida }</h5>
+      <h5>{equipeExibida}</h5>
     </article>
   );
 }

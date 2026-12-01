@@ -3,6 +3,10 @@ import { toastErro } from "@/utils/toast";
 
 export type ErrosDeCampo = Record<string, string>;
 
+function ehConteudoHtml(texto: string): boolean {
+  return /^\s*</.test(texto);
+}
+
 function extrairErrosValidation(errors: unknown): string | null {
   if (!errors || typeof errors !== "object") return null;
 
@@ -20,7 +24,7 @@ export const DomainException = (
   if (axios.isAxiosError(error)) {
     const data = error.response?.data;
 
-    if (typeof data === "string" && data) return data;
+    if (typeof data === "string" && data && !ehConteudoHtml(data)) return data;
     if (data && typeof data === "object") {
       const obj = data as Record<string, unknown>;
       if (typeof obj.mensagem === "string" && obj.mensagem) return obj.mensagem;
@@ -37,7 +41,7 @@ export const DomainException = (
     return error.message;
   }
 
-  if (typeof error === "string" && error) {
+  if (typeof error === "string" && error && !ehConteudoHtml(error)) {
     return error;
   }
 
@@ -70,11 +74,8 @@ function normalizarMensagens(valor: unknown): string[] {
   return [];
 }
 
-/**
- * Extrai erros por campo de respostas de validação (400/422).
- * Retorna um mapa `campo -> primeira mensagem`, aceitando tanto
- * o formato `ValidationProblemDetails` do ASP.NET quanto variações.
- */
+// Extrai erros por campo de respostas de validação (400/422),
+// aceitando o formato ValidationProblemDetails do ASP.NET e variações.
 export function extrairErrosDeCampo(error: unknown): ErrosDeCampo {
   if (!axios.isAxiosError(error)) return {};
 
@@ -106,10 +107,7 @@ export interface DetalhesErroRequisicao {
   campos?: ErrosDeCampo;
 }
 
-/**
- * Erro de requisição que mantém o status HTTP e os erros por campo,
- * preservando a mensagem amigável de `DomainException`.
- */
+// Mantém o status HTTP e os erros por campo junto da mensagem amigável.
 export class RequisicaoError extends Error {
   readonly status?: number;
   readonly campos: ErrosDeCampo;

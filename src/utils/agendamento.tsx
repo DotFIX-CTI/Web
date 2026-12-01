@@ -1,12 +1,15 @@
 import { Agendamento } from "@/api/agendamento";
-import { formatarData, formatarHora } from "@/utils/formatarData";
 import {
-  resolverStatusAgendamento,
-  StatusClasse,
-} from "@/hooks/useDadosAgendamentos";
+  formatarData,
+  formatarHora,
+} from "@/utils/formatarData";
+import {
+  ClasseStatus,
+  resolverClasseStatusAgendamento,
+} from "@/utils/status";
 
 export interface DadosFormatadosAgendamento {
-  classeStatus: StatusClasse;
+  classeStatus: ClasseStatus;
   nomeStatus: string;
   enderecoCompleto: string;
   equipeId: number;
@@ -16,32 +19,37 @@ export interface DadosFormatadosAgendamento {
   horaFormatada: string;
 }
 
+function montarEndereco(agendamento: Agendamento): string {
+  const linha = [
+    [agendamento.logradouro, agendamento.numero].filter(Boolean).join(", "),
+    agendamento.bairro,
+    [agendamento.cidade, agendamento.estado].filter(Boolean).join(" - "),
+    agendamento.cep,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  return linha || "Endereço não informado";
+}
+
 export function obterDadosAgendamento(
   agendamento: Agendamento,
+  nomeEquipe?: string,
 ): DadosFormatadosAgendamento {
-  const classeStatus = resolverStatusAgendamento(agendamento);
-  const nomeStatus = agendamento.statusAgendamento?.nomeStatus ?? "";
-
-  const enderecoCompleto = `${agendamento.logradouro}, ${agendamento.numero} - ${agendamento.bairro}, ${agendamento.cidade} - ${agendamento.estado}${
-    agendamento.cep ? `, ${agendamento.cep}` : ""
-  }`;
-
   const equipeId = agendamento.equipe?.equipeID ?? 0;
-
-  const equipeExibida = agendamento.equipe?.nomeEquipe || `Equipe #${equipeId}`;
-
   const dataAgendamento = agendamento.dataAgendamento || "";
-  const dataFormatada = formatarData(dataAgendamento);
-  const horaFormatada = formatarHora(dataAgendamento);
 
   return {
-    classeStatus,
-    nomeStatus,
-    enderecoCompleto,
+    classeStatus: resolverClasseStatusAgendamento(agendamento),
+    nomeStatus: agendamento.statusAgendamento?.nomeStatus ?? "",
+    enderecoCompleto: montarEndereco(agendamento),
     equipeId,
-    equipeExibida,
+    equipeExibida:
+      nomeEquipe?.trim() ||
+      agendamento.equipe?.nomeEquipe?.trim() ||
+      (equipeId ? `Equipe #${equipeId}` : "Sem equipe"),
     dataAgendamento,
-    dataFormatada,
-    horaFormatada,
+    dataFormatada: formatarData(dataAgendamento),
+    horaFormatada: formatarHora(dataAgendamento),
   };
 }

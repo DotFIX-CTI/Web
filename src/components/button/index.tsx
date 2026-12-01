@@ -23,13 +23,11 @@ type BaseProps = {
   target?: string;
 };
 
-// Botão Comum
 type ButtonAsButton = BaseProps &
   ButtonHTMLAttributes<HTMLButtonElement> & {
     link?: undefined;
   };
 
-// Botão Link
 type ButtonAsLink = BaseProps &
   AnchorHTMLAttributes<HTMLAnchorElement> & {
     link: string;

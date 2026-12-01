@@ -5,50 +5,11 @@ import Button from "@/components/button";
 import Pesquisa from "@/components/pesquisa";
 import Calendario from "@/components/calendario";
 import CardProximoAgendamento from "@/components/cards/cardProximoAgendamento";
-import { toastErro } from "@/utils/toast";
 import { useState, useMemo } from "react";
-import { Agendamento } from "@/api/agendamento";
 import { formatarDataLocal } from "@/utils/formatarData";
 import { useAgendamentos } from "@/hooks/useAgendamentos";
 import { obterDadosAgendamento } from "@/utils/agendamento";
-import { resolverStatusAgendamento } from "@/hooks/useDadosAgendamentos";
 import { OPCOES_STATUS_AGENDAMENTO } from "@/utils/status";
-
-export function correspondeAoStatus(
-  agendamento: Agendamento,
-  statusFiltro: string,
-): boolean {
-  if (!statusFiltro || statusFiltro === "TODOS") return true;
-
-  const classe = resolverStatusAgendamento(agendamento);
-  const statusId = agendamento.statusAgendamento?.statusAgendamentoID;
-  const nomeStatus = (
-    agendamento.statusAgendamento?.nomeStatus ?? ""
-  ).toLowerCase();
-  const filtro = statusFiltro.toLowerCase();
-
-  if (filtro === "concluido" || filtro === "confirmado") {
-    return classe === "concluido" || classe === "confirmado" || statusId === 1;
-  }
-
-  if (filtro === "pendente") {
-    return classe === "pendente" || statusId === 2 || statusId === 5;
-  }
-
-  if (filtro === "atrasado") {
-    return classe === "atrasado" || statusId === 3;
-  }
-
-  if (filtro === "cancelado") {
-    return classe === "cancelado" || statusId === 4;
-  }
-
-  return (
-    classe.toLowerCase() === filtro ||
-    nomeStatus === filtro ||
-    String(statusId) === filtro
-  );
-}
 
 export default function Dashboard() {
   const { agendamentos = [], carregando, erro, recarregar } = useAgendamentos();
@@ -61,57 +22,42 @@ export default function Dashboard() {
 
     const agora = new Date();
     const termo = termoPesquisa.toLowerCase();
+    const filtroStatus = statusSelecionado.toLowerCase();
 
     return agendamentos
-      .filter((item) => {
-        if (!item) return false;
+      .flatMap((item) => {
+        if (!item) return [];
 
-        if (!correspondeAoStatus(item, statusSelecionado)) {
-          return false;
-        }
+        const dados = obterDadosAgendamento(item);
+        return [{ item, dados, data: formatarDataLocal(dados.dataAgendamento) }];
+      })
+      .filter(({ item, dados, data }) => {
+        if (Number.isNaN(data.getTime())) return false;
 
-        const { dataAgendamento, equipeExibida } = obterDadosAgendamento(item);
-        const dataItem = formatarDataLocal(dataAgendamento);
-
-        if (Number.isNaN(dataItem.getTime())) {
-          toastErro(`Agendamento com data inválida ignorado: ${item}`);
+        if (statusSelecionado !== "TODOS" && dados.classeStatus !== filtroStatus) {
           return false;
         }
 
         if (termo) {
-          const nomeCliente = item.nomeCliente?.toLowerCase() || "";
-          const nomeServico = item.nomeServico?.toLowerCase() || "";
-          const nomeEq = equipeExibida.toLowerCase();
-          const batePesquisa =
-            nomeCliente.includes(termo) ||
-            nomeServico.includes(termo) ||
-            nomeEq.includes(termo);
-          if (!batePesquisa) return false;
+          const corresponde = [item.nomeCliente, item.nomeServico, dados.equipeExibida]
+            .some((valor) => valor?.toLowerCase().includes(termo));
+          if (!corresponde) return false;
         }
 
         if (dataSelecionada) {
           return (
-            dataItem.getFullYear() === dataSelecionada.getFullYear() &&
-            dataItem.getMonth() === dataSelecionada.getMonth() &&
-            dataItem.getDate() === dataSelecionada.getDate()
+            data.getFullYear() === dataSelecionada.getFullYear() &&
+            data.getMonth() === dataSelecionada.getMonth() &&
+            data.getDate() === dataSelecionada.getDate()
           );
         }
 
-        if (statusSelecionado !== "TODOS") {
-          return true;
-        }
+        if (statusSelecionado !== "TODOS") return true;
 
-        return dataItem >= agora;
+        return data >= agora;
       })
-      .sort((a, b) => {
-        const dataA = formatarDataLocal(
-          obterDadosAgendamento(a).dataAgendamento,
-        ).getTime();
-        const dataB = formatarDataLocal(
-          obterDadosAgendamento(b).dataAgendamento,
-        ).getTime();
-        return dataA - dataB;
-      });
+      .sort((a, b) => a.data.getTime() - b.data.getTime())
+      .map(({ item }) => item);
   }, [agendamentos, dataSelecionada, termoPesquisa, statusSelecionado]);
 
   const temFiltroAtivo = Boolean(
@@ -130,18 +76,10 @@ export default function Dashboard() {
     }
 
     if (erro) {
-      const mensagemSegura =
-        typeof erro === "string" &&
-        (erro.startsWith("<!DOCTYPE") || erro.startsWith("<html"))
-          ? "Rota não encontrada ou resposta inesperada do servidor."
-          : typeof erro === "string"
-            ? erro
-            : "Erro ao consultar a API.";
-
       return (
         <div className="flex_c gap-2">
           <h5>Não foi possível carregar os agendamentos.</h5>
-          <p>{mensagemSegura}</p>
+          <p>{erro}</p>
           <Button icon="loading" variant="secondary" onClick={recarregar}>
             Tentar novamente
           </Button>

@@ -10,11 +10,7 @@ export const STATUS = {
 
 export type ClasseStatus = (typeof STATUS)[keyof typeof STATUS];
 
-// ==========================================
-// 1. STATUS DA EQUIPE
-// 1: Livre -> concluido
-// 2: Ocupado -> pendente
-// ==========================================
+// Status da equipe: 1 Livre, 2 Ocupado.
 export const MAPA_STATUS_EQUIPE_POR_ID: Record<number, ClasseStatus> = {
   1: STATUS.concluido,
   2: STATUS.pendente,
@@ -33,10 +29,10 @@ export interface DadosStatusEquipe {
 }
 
 export function resolverClasseStatusEquipe(
-  equipe: DadosStatusEquipe,
+  equipe: DadosStatusEquipe | null | undefined,
 ): ClasseStatus {
-  const statusId = equipe.statusEquipe?.statusEquipeID;
-  const nomeNormalizado = (equipe.statusEquipe?.nomeStatus ?? "")
+  const statusId = equipe?.statusEquipe?.statusEquipeID;
+  const nomeNormalizado = (equipe?.statusEquipe?.nomeStatus ?? "")
     .trim()
     .toLowerCase();
 
@@ -49,14 +45,8 @@ export function resolverClasseStatusEquipe(
   );
 }
 
-// ==========================================
-// 2. STATUS DO AGENDAMENTO
-// 1: Concluído
-// 2: Pendente
-// 3: Atrasado
-// 4: Cancelado
-// 5: Aguardando Reagendamento
-// ==========================================
+// Status do agendamento: 1 Concluído, 2 Pendente, 3 Atrasado,
+// 4 Cancelado, 5 Aguardando Reagendamento.
 export const MAPA_STATUS_AGENDAMENTO_POR_ID: Record<number, ClasseStatus> = {
   1: STATUS.concluido,
   2: STATUS.pendente,
@@ -82,10 +72,10 @@ export interface DadosStatusAgendamento {
 }
 
 export function resolverClasseStatusAgendamento(
-  agendamento: DadosStatusAgendamento,
+  agendamento: DadosStatusAgendamento | null | undefined,
 ): ClasseStatus {
-  const statusId = agendamento.statusAgendamento?.statusAgendamentoID;
-  const nomeNormalizado = (agendamento.statusAgendamento?.nomeStatus ?? "")
+  const statusId = agendamento?.statusAgendamento?.statusAgendamentoID;
+  const nomeNormalizado = (agendamento?.statusAgendamento?.nomeStatus ?? "")
     .trim()
     .toLowerCase();
 
