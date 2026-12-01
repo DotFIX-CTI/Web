@@ -385,8 +385,8 @@
     mask-image: linear-gradient(
       to bottom,
       transparent 0%,
-      black 4%,
-      black 96%,
+      black 2%,
+      black 98%,
       transparent 100%
     );
   }

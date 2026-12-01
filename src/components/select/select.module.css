@@ -40,8 +40,23 @@
   flex-shrink: 0;
 }
 
+.triggerContent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.optionAvatar {
+  flex-shrink: 0;
+  border-radius: var(--size1);
+  object-fit: cover;
+}
+
 .selectedValue,
 .placeholder {
+  min-width: 0;
   font-size: 0.85rem;
   white-space: nowrap;
   overflow: hidden;
@@ -103,6 +118,9 @@
 }
 
 .optionItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 10px 16px;
   font-size: 0.85rem;
   color: var(--foreground);
@@ -110,6 +128,13 @@
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
+}
+
+.optionLabel {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .optionItem:hover {

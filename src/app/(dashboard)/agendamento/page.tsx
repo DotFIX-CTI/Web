@@ -10,24 +10,179 @@ import CardSugestao from "@/components/cards/cardSugestao";
 import { estado } from "@/utils/estados";
 import { useEquipes } from "@/hooks/useEquipes";
 import { useBuscarCep } from "@/hooks/useBuscarCep";
-import { useState, useEffect, useMemo, Suspense } from "react";
+import {
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+  Suspense,
+  useCallback,
+} from "react";
 import { toastErro, toastSucesso } from "@/utils/toast";
 import { useAgendamento } from "@/hooks/useAgendamento";
-import { useAgendamentos } from "@/hooks/useAgendamentos";
-import { obterDadosAgendamento } from "@/utils/agendamento";
-import { useSearchParams, useRouter } from "next/navigation";
 import {
   Agendamento as AgendamentoType,
   AtualizarAgendamentoPayload,
   CriarAgendamentoPayload,
+  cadastrarAgendamento,
+  atualizarAgendamento,
 } from "@/api/agendamento";
-import style from "./agendamento.module.css";
+import { obterUrlImagem } from "@/api/funcionario";
+import { RequisicaoError } from "@/api/domainException";
 import { formatarTelefone } from "@/utils/formatarTexto";
+import { useSearchParams, useRouter } from "next/navigation";
+import style from "./agendamento.module.css";
+
+const FALLBACK_AVATAR = "/img/user.png";
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const TOTAL_SUGESTOES = 10;
+
+type CampoFormulario =
+  | "nomeCliente"
+  | "emailCliente"
+  | "telefoneCliente"
+  | "nomeServico"
+  | "descricao"
+  | "cep"
+  | "logradouro"
+  | "bairro"
+  | "cidade"
+  | "estado"
+  | "complemento"
+  | "numero"
+  | "equipe"
+  | "dataAgendamento";
+
+type ErrosCampos = Partial<Record<CampoFormulario, string>>;
+
+const CAMPOS_ETAPA1E2: CampoFormulario[] = [
+  "nomeCliente",
+  "emailCliente",
+  "telefoneCliente",
+  "nomeServico",
+  "descricao",
+  "cep",
+  "logradouro",
+  "bairro",
+  "cidade",
+  "estado",
+  "complemento",
+  "numero",
+];
+
+const MAPA_CAMPOS_API: Record<string, CampoFormulario> = {
+  nomecliente: "nomeCliente",
+  emailcliente: "emailCliente",
+  telefonecliente: "telefoneCliente",
+  nomeservico: "nomeServico",
+  descricao: "descricao",
+  cep: "cep",
+  logradouro: "logradouro",
+  bairro: "bairro",
+  cidade: "cidade",
+  estado: "estado",
+  complemento: "complemento",
+  numero: "numero",
+  equipeid: "equipe",
+  dataagendamento: "dataAgendamento",
+};
 
 const opcoesEstados: Option[] = Object.entries(estado).map(([sigla, nome]) => ({
   label: nome,
   value: sigla.toUpperCase(),
 }));
+
+function resolverImagemEquipe(imgUrl?: string | null): string {
+  const limpa = imgUrl?.trim();
+  if (!limpa) return FALLBACK_AVATAR;
+  if (/^(data:|blob:|https?:\/\/|\/)/i.test(limpa)) return limpa;
+
+  const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "")
+    .replace(/\/+$/, "")
+    .replace(/\/api$/i, "");
+  const caminho = limpa.replace(/^\/+/, "");
+
+  return baseUrl ? `${baseUrl}/${caminho}` : `/${caminho}`;
+}
+
+function normalizarCampoApi(chave: string): CampoFormulario | undefined {
+  const normalizada = chave.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  const direto = MAPA_CAMPOS_API[normalizada];
+  if (direto) return direto;
+
+  if (normalizada.includes("nomecliente")) return "nomeCliente";
+  if (normalizada.includes("email")) return "emailCliente";
+  if (normalizada.includes("telefone") || normalizada.includes("celular")) {
+    return "telefoneCliente";
+  }
+  if (normalizada.includes("servico")) return "nomeServico";
+  if (normalizada.includes("descricao")) return "descricao";
+  if (normalizada.includes("cep")) return "cep";
+  if (normalizada.includes("logradouro") || normalizada.includes("rua")) {
+    return "logradouro";
+  }
+  if (normalizada.includes("bairro")) return "bairro";
+  if (normalizada.includes("cidade")) return "cidade";
+  if (normalizada.includes("estado") || normalizada.includes("uf")) {
+    return "estado";
+  }
+  if (normalizada.includes("complemento")) return "complemento";
+  if (normalizada.includes("numero")) return "numero";
+  if (normalizada.includes("equipe")) return "equipe";
+  if (normalizada.includes("data")) return "dataAgendamento";
+
+  return undefined;
+}
+
+function mapearErrosApi(campos: Record<string, string>): ErrosCampos {
+  const erros: ErrosCampos = {};
+
+  for (const [chave, mensagem] of Object.entries(campos)) {
+    const campo = normalizarCampoApi(chave);
+    if (campo && !erros[campo]) {
+      erros[campo] = mensagem;
+    }
+  }
+
+  return erros;
+}
+
+function Avatar({
+  src,
+  alt,
+  size = 32,
+}: {
+  src?: string | null;
+  alt: string;
+  size?: number;
+}) {
+  const resolvido = src?.trim() || FALLBACK_AVATAR;
+  const [estado, setEstado] = useState({ origem: src, atual: resolvido });
+
+  if (estado.origem !== src) {
+    setEstado({ origem: src, atual: resolvido });
+  }
+
+  return (
+    <Image
+      src={estado.atual}
+      alt={alt}
+      width={size}
+      height={size}
+      className="user"
+      style={{ width: size, height: size }}
+      unoptimized
+      onError={() => {
+        setEstado((prev) =>
+          prev.atual === FALLBACK_AVATAR
+            ? prev
+            : { ...prev, atual: FALLBACK_AVATAR },
+        );
+      }}
+    />
+  );
+}
 
 interface FormularioAgendamentoProps {
   idEdicao: number;
@@ -41,151 +196,194 @@ function FormularioAgendamento({
   agendamento,
 }: FormularioAgendamentoProps) {
   const router = useRouter();
+  const timeoutTransicaoRef = useRef<number | null>(null);
 
-  const dadosIniciais = useMemo(
-    () => (agendamento ? obterDadosAgendamento(agendamento) : null),
-    [agendamento],
-  );
-
-  const [fase, setFase] = useState(isReagendamento);
+  const [fase, setFase] = useState<boolean>(isReagendamento);
   const [animandoSaida, setAnimandoSaida] = useState<"para3" | "para1" | null>(
     null,
   );
+  const [salvando, setSalvando] = useState<boolean>(false);
+  const [errosCampos, setErrosCampos] = useState<ErrosCampos>({});
 
-  const { criar, atualizar } = useAgendamentos();
   const { equipes } = useEquipes();
 
   const [nomeCliente, setNomeCliente] = useState(
-    () => agendamento?.nomeCliente || "",
+    () => agendamento?.nomeCliente ?? "",
   );
   const [emailCliente, setEmailCliente] = useState(
-    () => agendamento?.emailCliente || "",
+    () => agendamento?.emailCliente ?? "",
   );
   const [telefoneCliente, setTelefoneCliente] = useState(
-    () => agendamento?.telefoneCliente || "",
+    () => agendamento?.telefoneCliente ?? "",
   );
   const [nomeServico, setNomeServico] = useState(
-    () => agendamento?.nomeServico || "",
+    () => agendamento?.nomeServico ?? "",
   );
   const [descricao, setDescricao] = useState(
-    () => agendamento?.descricao || "",
+    () => agendamento?.descricao ?? "",
   );
   const [equipeIdSelecionada, setEquipeIdSelecionada] = useState(() =>
-    dadosIniciais?.equipeId ? String(dadosIniciais.equipeId) : "",
+    agendamento?.equipe?.equipeID ? String(agendamento.equipe.equipeID) : "",
   );
   const [dataSelecionada, setDataSelecionada] = useState<string>(
-    () => dadosIniciais?.dataAgendamento || "",
+    () => agendamento?.dataAgendamento ?? "",
+  );
+
+  const opcoesCep = useMemo(
+    () => ({
+      cepInicial: agendamento?.cep ?? "",
+      enderecoInicial: agendamento
+        ? {
+            estado: agendamento.estado ?? "",
+            rua: agendamento.logradouro ?? "",
+            bairro: agendamento.bairro ?? "",
+            cidade: agendamento.cidade ?? "",
+            complemento: agendamento.complemento ?? "",
+            numero: agendamento.numero ?? "",
+          }
+        : null,
+    }),
+    [agendamento],
   );
 
   const {
     cep,
     endereco,
-    erro,
+    erro: erroCep,
     buscarCep,
     handleCepChange,
     handleEnderecoChange,
-  } = useBuscarCep();
+  } = useBuscarCep(opcoesCep);
 
-  // Preenche CEP e campos de endereço ao editar ou reagendar
+  // Limpa timers pendentes ao desmontar
   useEffect(() => {
-    if (!agendamento) return;
-
-    const cepInicial =
-      (dadosIniciais as { cep?: string } | null)?.cep || agendamento.cep || "";
-    if (cepInicial && !cep) {
-      handleCepChange({
-        target: { value: cepInicial },
-      } as React.ChangeEvent<HTMLInputElement>);
-    }
-
-    const camposEndereco: Array<
-      [
-        "rua" | "bairro" | "cidade" | "estado" | "complemento" | "numero",
-        string,
-      ]
-    > = [
-      ["rua", agendamento.logradouro || ""],
-      ["bairro", agendamento.bairro || ""],
-      ["cidade", agendamento.cidade || ""],
-      ["estado", (agendamento.estado || "").toUpperCase()],
-      ["complemento", agendamento.complemento || ""],
-      ["numero", agendamento.numero || ""],
-    ];
-
-    camposEndereco.forEach(([campo, valor]) => {
-      if (valor && !endereco[campo]) {
-        handleEnderecoChange(campo, valor);
+    return () => {
+      if (timeoutTransicaoRef.current !== null) {
+        window.clearTimeout(timeoutTransicaoRef.current);
       }
-    });
-  }, [agendamento, dadosIniciais]); // eslint-disable-line react-hooks/exhaustive-deps
+    };
+  }, []);
 
-  const validarEtapa1e2 = (): boolean => {
+  const limparErroCampo = useCallback((campo: CampoFormulario) => {
+    setErrosCampos((prev) => {
+      if (!(campo in prev)) return prev;
+      const proximo = { ...prev };
+      delete proximo[campo];
+      return proximo;
+    });
+  }, []);
+
+  const validarFormulario = useCallback((): ErrosCampos => {
+    const erros: ErrosCampos = {};
+
     if (!nomeCliente.trim()) {
-      toastErro("Informe o nome do cliente.");
-      return false;
+      erros.nomeCliente = "Informe o nome do cliente.";
+    } else if (nomeCliente.trim().length > 100) {
+      erros.nomeCliente = "O nome deve ter no máximo 100 caracteres.";
     }
+
+    if (!emailCliente.trim()) {
+      erros.emailCliente = "Informe o e-mail do cliente.";
+    } else if (!EMAIL_REGEX.test(emailCliente.trim())) {
+      erros.emailCliente = "Informe um e-mail válido.";
+    }
+
+    const telefoneDigitos = telefoneCliente.replace(/\D/g, "");
+    if (!telefoneDigitos) {
+      erros.telefoneCliente = "Informe o telefone do cliente.";
+    } else if (telefoneDigitos.length < 10) {
+      erros.telefoneCliente = "Informe um telefone válido com DDD.";
+    }
+
     if (!nomeServico.trim()) {
-      toastErro("Informe o nome do serviço.");
-      return false;
+      erros.nomeServico = "Informe o nome do serviço.";
+    } else if (nomeServico.trim().length > 100) {
+      erros.nomeServico = "O serviço deve ter no máximo 100 caracteres.";
     }
-    if (!endereco.estado.trim()) {
-      toastErro("Selecione o estado.");
-      return false;
+
+    const cepDigitos = cep.replace(/\D/g, "");
+    if (!cepDigitos) {
+      erros.cep = "Informe o CEP.";
+    } else if (cepDigitos.length !== 8) {
+      erros.cep = "Informe um CEP válido.";
     }
-    if (!endereco.rua.trim()) {
-      toastErro("Informe a rua / logradouro.");
-      return false;
-    }
-    if (!endereco.bairro.trim()) {
-      toastErro("Informe o bairro.");
-      return false;
-    }
-    if (!endereco.cidade.trim()) {
-      toastErro("Informe a cidade.");
-      return false;
-    }
+
+    if (!endereco.rua.trim()) erros.logradouro = "Informe a rua / logradouro.";
+    if (!endereco.bairro.trim()) erros.bairro = "Informe o bairro.";
+    if (!endereco.cidade.trim()) erros.cidade = "Informe a cidade.";
+    if (!endereco.estado.trim()) erros.estado = "Selecione o estado.";
     if (!endereco.numero.trim()) {
-      toastErro("Informe o número do endereço.");
-      return false;
+      erros.numero = "Informe o número do endereço.";
     }
-    return true;
-  };
+
+    const equipeNum = Number(equipeIdSelecionada);
+    if (!Number.isInteger(equipeNum) || equipeNum <= 0) {
+      erros.equipe = "Selecione uma equipe.";
+    }
+
+    if (!dataSelecionada) {
+      erros.dataAgendamento = "Selecione uma data para o agendamento.";
+    }
+
+    return erros;
+  }, [
+    nomeCliente,
+    emailCliente,
+    telefoneCliente,
+    nomeServico,
+    cep,
+    endereco,
+    equipeIdSelecionada,
+    dataSelecionada,
+  ]);
+
+  const transicionarFase = useCallback(
+    (novaFase: boolean, direcao: "para3" | "para1") => {
+      if (fase === novaFase || animandoSaida) return;
+
+      setAnimandoSaida(direcao);
+      timeoutTransicaoRef.current = window.setTimeout(() => {
+        timeoutTransicaoRef.current = null;
+        setFase(novaFase);
+        setAnimandoSaida(null);
+      }, 250);
+    },
+    [fase, animandoSaida],
+  );
 
   const irParaProximaEtapa = () => {
-    if (fase || animandoSaida) return;
-    if (!validarEtapa1e2()) return;
+    const erros = validarFormulario();
+    const errosEtapa: ErrosCampos = {};
 
-    setAnimandoSaida("para3");
-    window.setTimeout(() => {
-      setFase(true);
-      setAnimandoSaida(null);
-    }, 250);
+    for (const campo of CAMPOS_ETAPA1E2) {
+      if (erros[campo]) errosEtapa[campo] = erros[campo];
+    }
+
+    setErrosCampos(errosEtapa);
+    const primeiroErro = Object.values(errosEtapa)[0];
+
+    if (primeiroErro) {
+      toastErro(primeiroErro);
+      return;
+    }
+
+    transicionarFase(true, "para3");
   };
 
   const pularEtapa = () => {
-    if (fase || animandoSaida) return;
-
-    setAnimandoSaida("para3");
-    window.setTimeout(() => {
-      setFase(true);
-      setAnimandoSaida(null);
-    }, 250);
+    transicionarFase(true, "para3");
   };
 
   const voltarEtapaAnterior = () => {
-    if (!fase || animandoSaida) return;
-    setAnimandoSaida("para1");
-    window.setTimeout(() => {
-      setFase(false);
-      setAnimandoSaida(null);
-    }, 250);
+    transicionarFase(false, "para1");
   };
 
   const opcoesEquipes: Option[] = useMemo(
     () =>
-      equipes.map((eq) => ({
-        label: eq.nomeEquipe,
-        value: String(eq.equipeID),
+      equipes.map((equipe) => ({
+        label: equipe.nomeEquipe,
+        value: String(equipe.equipeID),
+        imagem: resolverImagemEquipe(equipe.imgUrl),
       })),
     [equipes],
   );
@@ -193,6 +391,11 @@ function FormularioAgendamento({
   const equipeAtual = useMemo(
     () => equipes.find((eq) => String(eq.equipeID) === equipeIdSelecionada),
     [equipes, equipeIdSelecionada],
+  );
+
+  const imagemEquipeAtual = useMemo(
+    () => resolverImagemEquipe(equipeAtual?.imgUrl),
+    [equipeAtual],
   );
 
   const dataCalendario = useMemo(() => {
@@ -211,28 +414,34 @@ function FormularioAgendamento({
       }
 
       const targetId = fase ? "etapa3" : "etapa1";
-      const el = document.getElementById(targetId);
-      el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      document
+        .getElementById(targetId)
+        ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }, 60);
 
     return () => window.clearTimeout(timer);
   }, [fase]);
 
   const handleSalvar = async () => {
-    if (!validarEtapa1e2()) {
-      voltarEtapaAnterior();
+    if (salvando) return;
+
+    const erros = validarFormulario();
+
+    if (Object.keys(erros).length > 0) {
+      setErrosCampos(erros);
+      const primeiroErro = Object.values(erros)[0];
+      if (primeiroErro) toastErro(primeiroErro);
+
+      const temErroEtapa1e2 = CAMPOS_ETAPA1E2.some((campo) => erros[campo]);
+      if (temErroEtapa1e2) {
+        transicionarFase(false, "para1");
+      }
       return;
     }
 
-    const equipeNum = Number(equipeIdSelecionada);
-    if (!Number.isInteger(equipeNum) || equipeNum <= 0) {
-      toastErro("Selecione uma equipe válida.");
-      return;
-    }
+    setSalvando(true);
 
-    const dataFinal = dataSelecionada || new Date().toISOString();
-
-    const basePayload: CriarAgendamentoPayload = {
+    const payload: CriarAgendamentoPayload = {
       nomeCliente: nomeCliente.trim(),
       emailCliente: emailCliente.trim(),
       telefoneCliente: telefoneCliente.trim(),
@@ -245,18 +454,19 @@ function FormularioAgendamento({
       estado: endereco.estado.trim().toUpperCase(),
       complemento: endereco.complemento.trim(),
       numero: endereco.numero.trim(),
-      equipeID: equipeNum,
-      dataAgendamento: dataFinal,
+      equipeID: Number(equipeIdSelecionada),
+      dataAgendamento: dataSelecionada,
     };
 
     try {
       if (idEdicao) {
         const updatePayload: AtualizarAgendamentoPayload = {
-          ...basePayload,
+          ...payload,
           statusAgendamentoID:
             agendamento?.statusAgendamento?.statusAgendamentoID ?? 1,
         };
-        await atualizar(idEdicao, updatePayload);
+
+        await atualizarAgendamento(idEdicao, updatePayload);
         toastSucesso(
           isReagendamento
             ? "Agendamento reagendado com sucesso"
@@ -264,16 +474,41 @@ function FormularioAgendamento({
         );
         router.push(`/detalheAgendamento/${idEdicao}`);
       } else {
-        const novo = await criar(basePayload);
-        if (!novo) {
-          throw new Error("Falha ao criar agendamento");
+        const novo = await cadastrarAgendamento(payload);
+
+        if (!novo?.agendamentoID) {
+          throw new Error("Não foi possível recuperar o agendamento criado.");
         }
+
         toastSucesso("Agendamento salvo com sucesso");
         router.push(`/detalheAgendamento/${novo.agendamentoID}`);
       }
-    } catch (error) {
-      console.error("Erro ao salvar agendamento:", error);
-      toastErro("Não foi possível salvar agendamento");
+    } catch (error: unknown) {
+      const errosApi =
+        error instanceof RequisicaoError
+          ? mapearErrosApi(error.campos)
+          : ({} as ErrosCampos);
+
+      if (Object.keys(errosApi).length > 0) {
+        setErrosCampos((prev) => ({ ...prev, ...errosApi }));
+        const primeiroErro = Object.values(errosApi)[0];
+        if (primeiroErro) toastErro(primeiroErro);
+
+        const temErroEtapa1e2 = CAMPOS_ETAPA1E2.some(
+          (campo) => errosApi[campo],
+        );
+        if (temErroEtapa1e2) {
+          transicionarFase(false, "para1");
+        }
+      } else {
+        toastErro(
+          error instanceof Error
+            ? error.message
+            : "Não foi possível salvar o agendamento.",
+        );
+      }
+
+      setSalvando(false);
     }
   };
 
@@ -282,10 +517,8 @@ function FormularioAgendamento({
       <article
         id="etapa1"
         className={`card gap-8 between ${style.parte1} ${
-          fase ? style.after : style.before
-        } ${fase ? style.parte1Hidden : ""} ${
-          animandoSaida === "para3" ? style.fadeOut : ""
-        }`}
+          fase ? `${style.after} ${style.parte1Hidden}` : style.before
+        } ${animandoSaida === "para3" ? style.fadeOut : ""}`}
       >
         <div className="flex_c gap-4">
           <div>
@@ -298,17 +531,28 @@ function FormularioAgendamento({
               placeholder="Gustavo"
               icon="user"
               value={nomeCliente}
-              onChange={(e) => setNomeCliente(e.target.value)}
+              onChange={(e) => {
+                setNomeCliente(e.target.value);
+                limparErroCampo("nomeCliente");
+              }}
               required
-              errorMessage="Nome obrigatório"
+              error={Boolean(errosCampos.nomeCliente)}
+              errorMessage={errosCampos.nomeCliente}
               maxLength={100}
             />
             <Input
               label="Email"
               placeholder="email@email.com"
               icon="email"
+              email
               value={emailCliente}
-              onChange={(e) => setEmailCliente(e.target.value)}
+              onChange={(e) => {
+                setEmailCliente(e.target.value);
+                limparErroCampo("emailCliente");
+              }}
+              required
+              error={Boolean(errosCampos.emailCliente)}
+              errorMessage={errosCampos.emailCliente}
               maxLength={150}
             />
             <Input
@@ -316,9 +560,13 @@ function FormularioAgendamento({
               placeholder="(11) 11111-1111"
               icon="whatsapp"
               value={telefoneCliente}
-              onChange={(e) =>
-                setTelefoneCliente(formatarTelefone(e.target.value))
-              }
+              onChange={(e) => {
+                setTelefoneCliente(formatarTelefone(e.target.value));
+                limparErroCampo("telefoneCliente");
+              }}
+              required
+              error={Boolean(errosCampos.telefoneCliente)}
+              errorMessage={errosCampos.telefoneCliente}
               maxLength={15}
             />
           </div>
@@ -336,9 +584,13 @@ function FormularioAgendamento({
                 placeholder="Serviço de..."
                 icon="service"
                 value={nomeServico}
-                onChange={(e) => setNomeServico(e.target.value)}
+                onChange={(e) => {
+                  setNomeServico(e.target.value);
+                  limparErroCampo("nomeServico");
+                }}
                 required
-                errorMessage="Nome do Serviço obrigatório"
+                error={Boolean(errosCampos.nomeServico)}
+                errorMessage={errosCampos.nomeServico}
                 maxLength={100}
               />
               <Input
@@ -346,7 +598,13 @@ function FormularioAgendamento({
                 placeholder="Descrição do problema..."
                 textarea
                 value={descricao}
-                onChange={(e) => setDescricao(e.target.value)}
+                onChange={(e) => {
+                  setDescricao(e.target.value);
+                  limparErroCampo("descricao");
+                }}
+                error={Boolean(errosCampos.descricao)}
+                errorMessage={errosCampos.descricao}
+                maxLength={500}
               />
             </div>
 
@@ -358,10 +616,13 @@ function FormularioAgendamento({
                   icon="local"
                   maxLength={9}
                   value={cep}
-                  onChange={handleCepChange}
+                  onChange={(e) => {
+                    handleCepChange(e);
+                    limparErroCampo("cep");
+                  }}
                   onBlur={() => buscarCep(cep)}
-                  error={!!erro}
-                  errorMessage={erro}
+                  error={Boolean(erroCep) || Boolean(errosCampos.cep)}
+                  errorMessage={errosCampos.cep ?? erroCep}
                 />
                 <div className={style.estadoWrapper}>
                   <div className={style.uf}>
@@ -372,11 +633,13 @@ function FormularioAgendamento({
                     placeholder="Selecione o estado"
                     options={opcoesEstados}
                     value={endereco.estado}
-                    onChange={(valor: string) =>
-                      handleEnderecoChange("estado", valor)
-                    }
+                    onChange={(valor: string) => {
+                      handleEnderecoChange("estado", valor);
+                      limparErroCampo("estado");
+                    }}
                     required
-                    errorMessage="Estado obrigatório"
+                    error={Boolean(errosCampos.estado)}
+                    errorMessage={errosCampos.estado}
                   />
                 </div>
               </div>
@@ -386,9 +649,13 @@ function FormularioAgendamento({
                 placeholder="Rua..."
                 icon="street"
                 value={endereco.rua}
-                onChange={(e) => handleEnderecoChange("rua", e.target.value)}
+                onChange={(e) => {
+                  handleEnderecoChange("rua", e.target.value);
+                  limparErroCampo("logradouro");
+                }}
                 required
-                errorMessage="Rua obrigatório"
+                error={Boolean(errosCampos.logradouro)}
+                errorMessage={errosCampos.logradouro}
                 maxLength={100}
               />
 
@@ -398,11 +665,13 @@ function FormularioAgendamento({
                   placeholder="Bairro..."
                   icon="map"
                   value={endereco.bairro}
-                  onChange={(e) =>
-                    handleEnderecoChange("bairro", e.target.value)
-                  }
+                  onChange={(e) => {
+                    handleEnderecoChange("bairro", e.target.value);
+                    limparErroCampo("bairro");
+                  }}
                   required
-                  errorMessage="Bairro obrigatório"
+                  error={Boolean(errosCampos.bairro)}
+                  errorMessage={errosCampos.bairro}
                   maxLength={100}
                 />
                 <Input
@@ -410,11 +679,13 @@ function FormularioAgendamento({
                   placeholder="Cidade..."
                   icon="city"
                   value={endereco.cidade}
-                  onChange={(e) =>
-                    handleEnderecoChange("cidade", e.target.value)
-                  }
+                  onChange={(e) => {
+                    handleEnderecoChange("cidade", e.target.value);
+                    limparErroCampo("cidade");
+                  }}
                   required
-                  errorMessage="Cidade obrigatório"
+                  error={Boolean(errosCampos.cidade)}
+                  errorMessage={errosCampos.cidade}
                   maxLength={100}
                 />
               </div>
@@ -425,9 +696,12 @@ function FormularioAgendamento({
                   placeholder="Complemento..."
                   icon="complement"
                   value={endereco.complemento}
-                  onChange={(e) =>
-                    handleEnderecoChange("complemento", e.target.value)
-                  }
+                  onChange={(e) => {
+                    handleEnderecoChange("complemento", e.target.value);
+                    limparErroCampo("complemento");
+                  }}
+                  error={Boolean(errosCampos.complemento)}
+                  errorMessage={errosCampos.complemento}
                   maxLength={150}
                 />
                 <Input
@@ -435,11 +709,13 @@ function FormularioAgendamento({
                   placeholder="1111"
                   icon="number"
                   value={endereco.numero}
-                  onChange={(e) =>
-                    handleEnderecoChange("numero", e.target.value)
-                  }
+                  onChange={(e) => {
+                    handleEnderecoChange("numero", e.target.value);
+                    limparErroCampo("numero");
+                  }}
                   required
-                  errorMessage="Número obrigatório"
+                  error={Boolean(errosCampos.numero)}
+                  errorMessage={errosCampos.numero}
                   maxLength={10}
                 />
               </div>
@@ -488,28 +764,43 @@ function FormularioAgendamento({
           <h2>3ª Etapa - Equipe & Local</h2>
           <hr />
         </div>
+
         <div className={style.sugestao}>
-          <div className="flex_c between gap-4">
-            <div className="flex_c gap-2">
-              <Select
-                label="Equipe"
-                placeholder="Selecione a equipe"
-                options={opcoesEquipes}
-                value={equipeIdSelecionada}
-                onChange={(valor: string) => setEquipeIdSelecionada(valor)}
-                required
-                errorMessage="Equipe obrigatório"
-              />
+          <div className={`flex_c between gap-4 ${style.colunaSugestao}`}>
+            <div className="flex_c gap-3">
+              <div className={style.selectEquipeBox}>
+                <Avatar
+                  src={imagemEquipeAtual}
+                  alt={equipeAtual?.nomeEquipe || "Equipe"}
+                  size={40}
+                />
+                <Select
+                  label="Equipe"
+                  placeholder="Selecione a equipe"
+                  options={opcoesEquipes}
+                  value={equipeIdSelecionada}
+                  onChange={(valor: string) => {
+                    setEquipeIdSelecionada(valor);
+                    limparErroCampo("equipe");
+                  }}
+                  required
+                  error={Boolean(errosCampos.equipe)}
+                  errorMessage={errosCampos.equipe}
+                />
+              </div>
 
               <div className="flex_c gap-2">
                 {equipeAtual?.funcionarios?.map((funcionario) => (
-                  <div key={funcionario.funcionarioID} className="flex gap-2">
-                    <Image
-                      src={funcionario.imgUrl || "/img/user.png"}
-                      width={32}
-                      height={32}
+                  <div
+                    key={funcionario.funcionarioID}
+                    className={`center gap-2 ${style.funcionarioItem}`}
+                  >
+                    <Avatar
+                      src={obterUrlImagem(
+                        funcionario.imgUrl,
+                        funcionario.funcionarioID,
+                      )}
                       alt={funcionario.nome}
-                      className="user"
                     />
                     <div>
                       <h5>{funcionario.nome}</h5>
@@ -520,19 +811,29 @@ function FormularioAgendamento({
               </div>
             </div>
 
-            <Calendario
-              compact
-              dataInicial={dataCalendario}
-              onSelectDate={(novaData) => {
-                if (novaData) setDataSelecionada(novaData.toISOString());
-              }}
-            />
+            <div className="flex_c gap-1">
+              <Calendario
+                compact
+                dataInicial={dataCalendario}
+                onSelectDate={(novaData) => {
+                  setDataSelecionada(novaData ? novaData.toISOString() : "");
+                  limparErroCampo("dataAgendamento");
+                }}
+              />
+              {errosCampos.dataAgendamento && (
+                <span className="input_mensagem">
+                  {errosCampos.dataAgendamento}
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className={style.sugestoesLista}>
-            {Array.from({ length: 6 }).map((_, index) => (
-              <CardSugestao key={index} />
-            ))}
+          <div className={`scroll ${style.sugestoesScroll}`}>
+            <div className={style.sugestoesLista}>
+              {Array.from({ length: TOTAL_SUGESTOES }).map((_, index) => (
+                <CardSugestao key={index} />
+              ))}
+            </div>
           </div>
         </div>
 
@@ -542,13 +843,25 @@ function FormularioAgendamento({
             icon="next"
             variant="secondary"
             onClick={voltarEtapaAnterior}
-            disabled={!fase}
+            disabled={!fase || salvando}
             className={`${style.btnRotated} ${!fase ? style.btnOff : ""}`}
           >
             Voltar
           </Button>
-          <Button type="button" icon="save" onClick={handleSalvar}>
-            {isReagendamento ? "Reagendar" : idEdicao ? "Atualizar" : "Salvar"}
+          <Button
+            type="button"
+            icon="save"
+            onClick={handleSalvar}
+            loading={salvando}
+            disabled={salvando}
+          >
+            {salvando
+              ? "Salvando..."
+              : isReagendamento
+                ? "Reagendar"
+                : idEdicao
+                  ? "Atualizar"
+                  : "Salvar"}
           </Button>
         </div>
       </article>

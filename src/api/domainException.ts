@@ -1,6 +1,8 @@
 import axios from "axios";
 import { toastErro } from "@/utils/toast";
 
+export type ErrosDeCampo = Record<string, string>;
+
 function extrairErrosValidation(errors: unknown): string | null {
   if (!errors || typeof errors !== "object") return null;
 
@@ -41,6 +43,96 @@ export const DomainException = (
 
   return fallbackMessage;
 };
+
+const CHAVES_BLOCOS_ERRO = [
+  "errors",
+  "erros",
+  "validations",
+  "validacoes",
+  "fieldErrors",
+] as const;
+
+function normalizarMensagens(valor: unknown): string[] {
+  if (typeof valor === "string") {
+    return valor.trim() ? [valor.trim()] : [];
+  }
+
+  if (Array.isArray(valor)) {
+    return valor.flatMap(normalizarMensagens);
+  }
+
+  if (valor && typeof valor === "object") {
+    return Object.values(valor as Record<string, unknown>).flatMap(
+      normalizarMensagens,
+    );
+  }
+
+  return [];
+}
+
+/**
+ * Extrai erros por campo de respostas de validação (400/422).
+ * Retorna um mapa `campo -> primeira mensagem`, aceitando tanto
+ * o formato `ValidationProblemDetails` do ASP.NET quanto variações.
+ */
+export function extrairErrosDeCampo(error: unknown): ErrosDeCampo {
+  if (!axios.isAxiosError(error)) return {};
+
+  const data = error.response?.data;
+  if (!data || typeof data !== "object") return {};
+
+  const registro = data as Record<string, unknown>;
+  const resultado: ErrosDeCampo = {};
+
+  for (const chaveBloco of CHAVES_BLOCOS_ERRO) {
+    const bloco = registro[chaveBloco];
+    if (!bloco || typeof bloco !== "object" || Array.isArray(bloco)) continue;
+
+    for (const [campo, valor] of Object.entries(
+      bloco as Record<string, unknown>,
+    )) {
+      const mensagens = normalizarMensagens(valor);
+      if (mensagens.length > 0 && !resultado[campo]) {
+        resultado[campo] = mensagens[0];
+      }
+    }
+  }
+
+  return resultado;
+}
+
+export interface DetalhesErroRequisicao {
+  status?: number;
+  campos?: ErrosDeCampo;
+}
+
+/**
+ * Erro de requisição que mantém o status HTTP e os erros por campo,
+ * preservando a mensagem amigável de `DomainException`.
+ */
+export class RequisicaoError extends Error {
+  readonly status?: number;
+  readonly campos: ErrosDeCampo;
+
+  constructor(message: string, detalhes: DetalhesErroRequisicao = {}) {
+    super(message);
+    this.name = "RequisicaoError";
+    this.status = detalhes.status;
+    this.campos = detalhes.campos ?? {};
+  }
+}
+
+export function criarErroRequisicao(
+  error: unknown,
+  fallbackMessage: string,
+): RequisicaoError {
+  const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+
+  return new RequisicaoError(DomainException(error, fallbackMessage), {
+    status,
+    campos: extrairErrosDeCampo(error),
+  });
+}
 
 export const Erro = (
   fallback: string,

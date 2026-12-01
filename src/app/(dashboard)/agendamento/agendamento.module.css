@@ -162,10 +162,57 @@
   align-items: start;
 }
 
+.colunaSugestao {
+  min-width: 0;
+  width: 100%;
+}
+
+.selectEquipeBox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.selectEquipeBox > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.funcionarioItem {
+  width: 100%;
+}
+
+.funcionarioItem > :last-child {
+  min-width: 0;
+}
+
+.funcionarioItem h5,
+.funcionarioItem p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*? ┌───────────────────────────────────────────────────┐ */
+/*? │ LISTA DE SUGESTÕES (scroll isolado do layout)     │ */
+/*? └───────────────────────────────────────────────────┘ */
+.sugestoesScroll {
+  min-height: 0;
+  max-height: clamp(300px, 50vh, 520px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+  padding-right: var(--size2);
+}
+
 .sugestoesLista {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: 100%;
 }
 
 /*? ┌────────────────────────┐ */
@@ -249,9 +296,9 @@
 }
 
 /*? ┌───────────────────────┐ */
-/*? │ RESPONSIVIDADE: 992px │ */
+/*? │ RESPONSIVIDADE: 960px │ */
 /*? └───────────────────────┘ */
-@media (max-width: 992px) {
+@media (max-width: 960px) {
   .grid_etapa2 {
     grid-template-columns: 1fr;
     gap: 16px;
@@ -262,13 +309,20 @@
     gap: 20px;
   }
 
+  .parte1,
+  .parte2 {
+    width: 90%;
+    max-width: 90%;
+  }
+
+  .sugestoesScroll {
+    max-height: clamp(280px, 45vh, 420px);
+  }
+
   .sugestoesLista {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 12px;
-    max-height: 360px;
-    overflow-y: auto;
-    padding-right: 4px;
   }
 }
 
@@ -306,6 +360,10 @@
   .botoes > * {
     width: 100%;
     justify-content: center;
+  }
+
+  .sugestoesScroll {
+    max-height: 360px;
   }
 
   .sugestoesLista {

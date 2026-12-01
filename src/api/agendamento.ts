@@ -1,5 +1,5 @@
 import { api } from "./api";
-import { DomainException } from "./domainException";
+import { criarErroRequisicao } from "./domainException";
 
 export interface Agendamento {
   agendamentoID: number;
@@ -27,7 +27,6 @@ export interface EquipeResumo {
   nomeEquipe: string;
 }
 
-// 
 export interface StatusAgendamento {
   statusAgendamentoID: number;
   nomeStatus: string;
@@ -68,7 +67,7 @@ export async function cadastrarAgendamento(
     const response = await api.post<Agendamento>("Agendamento", payload);
     return response.data;
   } catch (error: unknown) {
-    throw new Error(DomainException(error, "Erro ao cadastrar Agendamento"));
+    throw criarErroRequisicao(error, "Erro ao cadastrar Agendamento");
   }
 }
 
@@ -78,7 +77,7 @@ export async function listarAgendamento(): Promise<Agendamento[]> {
     const response = await api.get<Agendamento[]>("Agendamento");
     return response.data;
   } catch (error: unknown) {
-    throw new Error(DomainException(error, "Erro ao listar Agendamentos"));
+    throw criarErroRequisicao(error, "Erro ao listar Agendamentos");
   }
 }
 
@@ -88,7 +87,7 @@ export async function listarAgendamentoPorId(id: number): Promise<Agendamento> {
     const response = await api.get<Agendamento>(`Agendamento/${id}`);
     return response.data;
   } catch (error: unknown) {
-    throw new Error(DomainException(error, "Erro ao buscar Agendamento"));
+    throw criarErroRequisicao(error, "Erro ao buscar Agendamento");
   }
 }
 
@@ -101,7 +100,7 @@ export async function atualizarAgendamento(
     const response = await api.put<Agendamento>(`Agendamento/${id}`, payload);
     return response.data;
   } catch (error: unknown) {
-    throw new Error(DomainException(error, "Erro ao atualizar Agendamento"));
+    throw criarErroRequisicao(error, "Erro ao atualizar Agendamento");
   }
 }
 
@@ -112,6 +111,6 @@ export async function deletarAgendamento(
   try {
     await api.delete(`Agendamento/${agendamentoId}`);
   } catch (error: unknown) {
-    throw new Error(DomainException(error, "Erro ao excluir Agendamento"));
+    throw criarErroRequisicao(error, "Erro ao excluir Agendamento");
   }
 }
