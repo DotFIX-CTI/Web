@@ -61,10 +61,12 @@ export default function Visualizacao() {
       return true;
     });
 
+    const direcao = apenasHistorico ? -1 : 1;
+
     const ordenados = [...filtrados].sort((a, b) => {
       const dataA = obterDadosAgendamento(a).dataAgendamento;
       const dataB = obterDadosAgendamento(b).dataAgendamento;
-      return new Date(dataA).getTime() - new Date(dataB).getTime();
+      return (new Date(dataA).getTime() - new Date(dataB).getTime()) * direcao;
     });
 
     return ordenados.reduce<Record<string, Agendamento[]>>((acc, item) => {
