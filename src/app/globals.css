@@ -277,7 +277,7 @@
   .error_mensagem {
     border-radius: var(--size3);
     background-color: color-mix(in srgb, var(--error) 10%, transparent);
-    padding: var(--size6);
+    padding: var(--size3);
     font-weight: 600;
     font-size: 0.875rem;
     line-height: 1.25rem;
@@ -505,9 +505,23 @@
   }
 }
 
-/*? ┌───────────┐ */
-/*? │ 8. TOAST  │ */
-/*? └───────────┘ */
+/*? ┌─────────────────────┐ */
+/*? │ 8. TOAST RESPONSIVO │ */
+/*? └─────────────────────┘ */
+.Toastify__toast-container {
+  --toastify-z-index: 10001;
+  --toastify-toast-width: min(360px, calc(100vw - 2 * var(--size4)));
+  --toastify-toast-min-height: 56px;
+  --toastify-toast-bd-radius: var(--size2);
+  --toastify-font-family: var(--font-inter), sans-serif;
+}
+
+/* 72px = altura do botão de tema fixo no canto inferior */
+body .Toastify__toast-container--bottom-right {
+  right: var(--size4);
+  bottom: var(--size9);
+}
+
 .Toastify__toast--success {
   background-color: color-mix(
     in srgb,
@@ -543,12 +557,36 @@
   background: color-mix(in srgb, var(--white) 50%, transparent) !important;
 }
 
-.Toastify__toast {
+body .Toastify__toast {
   font-family: var(--font-inter), sans-serif;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 600;
+  line-height: 1.35;
   box-shadow: var(--shadow);
   border-radius: var(--size2);
+  margin-bottom: var(--size2);
+}
+
+@media (max-width: 768px) {
+  .Toastify__toast-container {
+    --toastify-toast-width: 100%;
+  }
+
+  /* Acima da barra inferior (56px) e do botão de tema (72px) */
+  body .Toastify__toast-container--bottom-right {
+    left: var(--size3);
+    right: var(--size3);
+    width: auto;
+    bottom: calc(var(--size9) + var(--size5));
+    transform: none;
+  }
+}
+
+@media (max-width: 480px) {
+  body .Toastify__toast {
+    padding: var(--size3) var(--size4);
+    font-size: 0.875rem;
+  }
 }
 
 /*? ┌──────────────────────────┐ */
