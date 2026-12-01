@@ -95,14 +95,16 @@ const opcoesEstados: Option[] = Object.entries(estado).map(([sigla, nome]) => ({
 function resolverImagemEquipe(imgUrl?: string | null): string {
   const limpa = imgUrl?.trim();
   if (!limpa) return FALLBACK_AVATAR;
-  if (/^(data:|blob:|https?:\/\/|\/)/i.test(limpa)) return limpa;
+  if (/^(data:|blob:|https?:\/\/)/i.test(limpa) || limpa.startsWith("/img/")) {
+    return limpa;
+  }
 
   const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "")
     .replace(/\/+$/, "")
     .replace(/\/api$/i, "");
-  const caminho = limpa.replace(/^\/+/, "");
+  const caminho = limpa.startsWith("/") ? limpa : `/${limpa}`;
 
-  return baseUrl ? `${baseUrl}/${caminho}` : `/${caminho}`;
+  return baseUrl ? `${baseUrl}${caminho}` : caminho;
 }
 
 function normalizarCampoApi(chave: string): CampoFormulario | undefined {

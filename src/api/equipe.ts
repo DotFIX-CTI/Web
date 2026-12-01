@@ -1,6 +1,8 @@
 import { api } from "./api";
+import { criarErroRequisicao } from "./domainException";
 import { Funcionario } from "./funcionario";
-import { DomainException } from "./domainException";
+
+export { obterUrlImagemEquipe } from "./imagem";
 
 export interface StatusEquipe {
   statusEquipeID: number;
@@ -18,7 +20,6 @@ export interface Equipe {
   funcionarios: Funcionario[];
 }
 
-// DTO - POST (alinhado com CriarEquipeDto)
 export interface CriarEquipeDTO {
   nomeEquipe: string;
   statusEquipeID: number;
@@ -26,7 +27,6 @@ export interface CriarEquipeDTO {
   img?: File | null;
 }
 
-// DTO - PUT (alinhado com AtualizarEquipeDto)
 export interface AtualizarEquipeDTO {
   nomeEquipe: string;
   statusEquipeID: number;
@@ -35,94 +35,97 @@ export interface AtualizarEquipeDTO {
   removerImagem?: boolean;
 }
 
-// POST
-export async function cadastrarEquipe(dados: CriarEquipeDTO): Promise<Equipe> {
-  try {
-    const formData = new FormData();
-    formData.append("NomeEquipe", dados.nomeEquipe);
-    formData.append("StatusEquipeID", String(dados.statusEquipeID));
+function anexarFuncionarios(formData: FormData, ids?: number[]): void {
+  if (!ids) return;
 
-    dados.funcionariosIds.forEach((id) => {
-      formData.append("FuncionariosIds", String(id));
-    });
-
-    if (dados.img) {
-      formData.append("Img", dados.img);
-    }
-
-    const response = await api.post<Equipe>("Equipe", formData, {
-      headers: {
-        "Content-Type": undefined,
-      },
-    });
-
-    return response.data;
-  } catch (error: unknown) {
-    throw new Error(DomainException(error, "Erro ao cadastrar Equipe"));
+  for (const id of ids) {
+    formData.append("FuncionariosIds", String(id));
   }
 }
 
-// GET (todos)
+function montarFormDataCadastro(dados: CriarEquipeDTO): FormData {
+  const formData = new FormData();
+  formData.append("NomeEquipe", dados.nomeEquipe);
+  formData.append("StatusEquipeID", String(dados.statusEquipeID));
+  anexarFuncionarios(formData, dados.funcionariosIds);
+
+  if (dados.img) {
+    formData.append("Img", dados.img);
+  }
+
+  return formData;
+}
+
+function montarFormDataAtualizacao(dados: AtualizarEquipeDTO): FormData {
+  const formData = new FormData();
+  formData.append("NomeEquipe", dados.nomeEquipe);
+  formData.append("StatusEquipeID", String(dados.statusEquipeID));
+  anexarFuncionarios(formData, dados.funcionariosIds);
+
+  if (dados.removerImagem !== undefined) {
+    formData.append("RemoverImagem", String(dados.removerImagem));
+  }
+
+  if (dados.img) {
+    formData.append("Img", dados.img);
+  }
+
+  return formData;
+}
+
+export async function cadastrarEquipe(dados: CriarEquipeDTO): Promise<Equipe> {
+  try {
+    const response = await api.post<Equipe>(
+      "Equipe",
+      montarFormDataCadastro(dados),
+      { headers: { "Content-Type": undefined } },
+    );
+
+    return response.data;
+  } catch (error: unknown) {
+    throw criarErroRequisicao(error, "Erro ao cadastrar Equipe");
+  }
+}
+
 export async function listarEquipe(): Promise<Equipe[]> {
   try {
     const response = await api.get<Equipe[]>("Equipe");
     return response.data;
   } catch (error: unknown) {
-    throw new Error(DomainException(error, "Erro ao listar Equipes"));
+    throw criarErroRequisicao(error, "Erro ao listar Equipes");
   }
 }
 
-// GET (por ID)
 export async function listarEquipePorId(id: string | number): Promise<Equipe> {
   try {
     const response = await api.get<Equipe>(`Equipe/${id}`);
     return response.data;
   } catch (error: unknown) {
-    throw new Error(DomainException(error, "Erro ao buscar Equipe"));
+    throw criarErroRequisicao(error, "Erro ao buscar Equipe");
   }
 }
 
-// PUT
 export async function atualizarEquipe(
   id: number,
   dados: AtualizarEquipeDTO,
 ): Promise<Equipe> {
   try {
-    const formData = new FormData();
-    formData.append("NomeEquipe", dados.nomeEquipe);
-    formData.append("StatusEquipeID", String(dados.statusEquipeID));
-
-    if (dados.funcionariosIds) {
-      dados.funcionariosIds.forEach((funcId) => {
-        formData.append("FuncionariosIds", String(funcId));
-      });
-    }
-
-    if (dados.removerImagem !== undefined) {
-      formData.append("RemoverImagem", String(dados.removerImagem));
-    }
-
-    if (dados.img) {
-      formData.append("Img", dados.img);
-    }
-
-    const response = await api.put<Equipe>(`Equipe/${id}`, formData, {
-      headers: {
-        "Content-Type": undefined,
-      },
-    });
+    const response = await api.put<Equipe>(
+      `Equipe/${id}`,
+      montarFormDataAtualizacao(dados),
+      { headers: { "Content-Type": undefined } },
+    );
 
     return response.data;
   } catch (error: unknown) {
-    throw new Error(DomainException(error, "Erro ao atualizar Equipe"));
+    throw criarErroRequisicao(error, "Erro ao atualizar Equipe");
   }
 }
 
-// DELETE
 export async function deletarEquipe(equipeId: string | number): Promise<void> {
   try {
     await api.delete(`Equipe/${equipeId}`);
   } catch (error: unknown) {
-    throw new Error(DomainException(error, "Erro ao excluir Equipe"));
+    throw criarErroRequisicao(error, "Erro ao excluir Equipe");
   }
 }

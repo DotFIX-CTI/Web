@@ -1,40 +1,54 @@
 import { Funcionario } from "./funcionario";
 
-interface JwtClaims {
-  sub?: string;
-  "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"?: string;
-  "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"?: string;
-  "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"?: string;
-  "http://schemas.microsoft.com/ws/2008/06/identity/claims/role"?: string;
-}
+const CLAIM_ID =
+  "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier";
+const CLAIM_NOME =
+  "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name";
+const CLAIM_EMAIL =
+  "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress";
 
-export function extrairFuncionarioDoToken(token: string): Funcionario | null {
+function decodificarPayload(token: string): Record<string, unknown> | null {
   try {
     const payloadBase64 = token.split(".")[1];
     if (!payloadBase64) return null;
 
-    const base64Normal = payloadBase64.replace(/-/g, "+").replace(/_/g, "/");
-    const claims: JwtClaims = JSON.parse(atob(base64Normal));
+    const base64 = payloadBase64.replace(/-/g, "+").replace(/_/g, "/");
+    const padding = (4 - (base64.length % 4)) % 4;
+    const json = atob(base64 + "=".repeat(padding));
+    const payload: unknown = JSON.parse(json);
 
-    const id =
-      claims[
-        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"
-      ] ?? claims.sub;
-    const nome =
-      claims["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name"];
-    const email =
-      claims[
-        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"
-      ];
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      return null;
+    }
 
-    if (!id && !email) return null;
-
-    return {
-      funcionarioID: Number(id),
-      nome: nome ?? "",
-      email: email ?? "",
-    } as Funcionario;
+    return payload as Record<string, unknown>;
   } catch {
     return null;
   }
+}
+
+function lerClaim(
+  payload: Record<string, unknown>,
+  chave: string,
+): string | undefined {
+  const valor = payload[chave];
+  return typeof valor === "string" ? valor : undefined;
+}
+
+export function extrairFuncionarioDoToken(token: string): Funcionario | null {
+  const payload = decodificarPayload(token);
+  if (!payload) return null;
+
+  const idTexto = lerClaim(payload, CLAIM_ID) ?? lerClaim(payload, "sub");
+  const email = lerClaim(payload, CLAIM_EMAIL);
+  const nome = lerClaim(payload, CLAIM_NOME);
+
+  const id = Number(idTexto);
+  if (!Number.isFinite(id) || id <= 0 || !email) return null;
+
+  return {
+    funcionarioID: id,
+    nome: nome ?? "",
+    email,
+  };
 }
