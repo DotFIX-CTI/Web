@@ -87,7 +87,7 @@ export default function Button(props: ButtonProps) {
       <Icon
         name={loading ? "loading" : icon}
         size={20}
-        className={loading ? style.loading_btn : ""}
+        className={loading ? style.loading_botao : ""}
       />
       {children}
     </button>

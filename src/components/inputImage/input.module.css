@@ -82,7 +82,7 @@
   justify-content: center;
   color: #ffffff;
   opacity: 0;
-  gap: 4px;
+  gap: var(--size1);
   transition: opacity 0.2s ease;
   backdrop-filter: blur(2px);
 }
@@ -99,12 +99,12 @@
   color: #ffffff;
 }
 
-.removeBtn {
+.removeBotao {
   position: absolute;
   top: -8px;
   right: -8px;
-  width: 24px;
-  height: 24px;
+  width: var(--size6);
+  height: var(--size6);
   border-radius: 50%;
   background-color: var(--error);
   color: #ffffff;
@@ -121,7 +121,7 @@
   padding: 0;
 }
 
-.removeBtn:hover {
+.removeBotao:hover {
   transform: scale(1.15);
   background-color: color-mix(in srgb, var(--error) 80%, black);
 }

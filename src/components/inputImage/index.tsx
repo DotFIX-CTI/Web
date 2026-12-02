@@ -228,7 +228,7 @@ export default function InputImage({
         {temImagem && !disabled && (
           <button
             type="button"
-            className={style.removeBtn}
+            className={style.removeBotao}
             onClick={handleRemove}
             title="Remover imagem"
             aria-label="Remover imagem"

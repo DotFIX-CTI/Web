@@ -39,6 +39,17 @@
   --size7: 28px;
   --size8: 32px;
   --size9: 36px;
+  --size10: 40px;
+  --size11: 44px;
+  --size12: 48px;
+  --size13: 52px;
+  --size14: 56px;
+  --size15: 60px;
+  --size16: 64px;
+  --size17: 68px;
+  --size18: 72px;
+  --size19: 76px;
+  --size20: 80px;
 
   --shadow:
     0 0 var(--size1) color-mix(in srgb, var(--primary) 5%, transparent),
@@ -249,7 +260,9 @@
   .label {
     color: var(--label);
     font-weight: 600;
-    display: block;
+    display: flex;
+    gap: var(--size1);
+    align-items: center;
   }
 
   .bold {
@@ -417,7 +430,7 @@
   .small_txt {
     color: var(--off);
     font-size: 0.8rem;
-    line-height: 16px;
+    line-height: var(--size4);
   }
 
   .smooth_info,
@@ -492,8 +505,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: var(--size10);
+    height: var(--size10);
     transform-origin: center;
     transition:
       width 0.2s ease,
@@ -516,7 +529,7 @@
 .Toastify__toast-container {
   --toastify-z-index: 10001;
   --toastify-toast-width: min(360px, calc(100vw - 2 * var(--size4)));
-  --toastify-toast-min-height: 56px;
+  --toastify-toast-min-height: var(--size14);
   --toastify-toast-bd-radius: var(--size2);
   --toastify-font-family: var(--font-inter), sans-serif;
 }
@@ -650,13 +663,13 @@ body .Toastify__toast {
 
 @media (max-width: 768px) {
   main {
-    padding: 0 16px 24px;
+    padding: 0 var(--size4) var(--size6);
   }
   body:has(nav) main {
-    padding-bottom: 80px;
+    padding-bottom: var(--size20);
   }
   section {
-    margin: 84px 0 16px;
+    margin: 84px 0 var(--size4);
   }
   .max_width {
     max-width: 100%;
@@ -665,19 +678,19 @@ body .Toastify__toast {
     max-height: 70dvh;
   }
   .darkmode {
-    bottom: 56px;
+    bottom: var(--size14);
   }
 }
 
 @media (max-width: 480px) {
   main {
-    padding: 0 12px 20px;
+    padding: 0 var(--size3) var(--size5);
   }
   body:has(nav) main {
-    padding-bottom: 76px;
+    padding-bottom: var(--size19);
   }
   :is(.card, .card_login, .card_scroll) {
-    padding: 16px;
+    padding: var(--size4);
   }
   .card_scroll {
     padding-bottom: 0;
@@ -718,7 +731,7 @@ body .Toastify__toast {
 
 :is(.concluido, .confirmado, .pendente, .atrasado, .cancelado) {
   border: 1px solid var(--status-color);
-  border-left-width: 12px;
+  border-left-width: var(--size3);
 
   & :is(h1, h2, h3, h4, h5) {
     color: color-mix(in srgb, var(--status-color) 65%, var(--foreground));

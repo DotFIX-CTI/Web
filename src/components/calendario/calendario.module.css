@@ -28,7 +28,7 @@
   color: var(--foreground);
   font-size: 0.7rem;
   font-weight: 600;
-  padding: 1px 12px;
+  padding: 1px var(--size3);
   cursor: pointer;
   transition:
     background-color 0.1s ease-in-out,
@@ -123,7 +123,7 @@
 }
 
 .ano {
-  margin-bottom: 4px;
+  margin-bottom: var(--size1);
 }
 
 .dias {
@@ -147,7 +147,7 @@
 
 .dia {
   position: relative;
-  min-height: 72px;
+  min-height: var(--size18);
   cursor: pointer;
   border: 1px solid color-mix(in srgb, var(--off) 50%, transparent 100%);
   background-color: var(--background);
@@ -231,7 +231,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 4px 14px;
+  gap: var(--size1) var(--size3);
   font-size: 0.75rem;
   color: var(--foreground);
   opacity: 0.9;
@@ -240,7 +240,7 @@
 .legendaItem {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--size1);
 }
 
 .tituloCompacto {
@@ -256,12 +256,12 @@
 
 @media (max-width: 480px) {
   .semana h2 {
-    padding: 12px 0;
+    padding: var(--size3) 0;
     font-size: 1rem;
   }
 
   .dia {
-    min-height: 44px;
+    min-height: var(--size11);
   }
 
   .dia h4 {
@@ -283,12 +283,12 @@
   }
 
   .semana h2 {
-    padding: 12px 0;
+    padding: var(--size3) 0;
     font-size: 1rem;
   }
 
   .dia {
-    min-height: 40px;
+    min-height: var(--size10);
   }
 
   .dia h4 {

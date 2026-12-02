@@ -18,13 +18,15 @@ import {
   Suspense,
   useCallback,
 } from "react";
-import { toastErro, toastSucesso } from "@/utils/toast";
+import { toastErro, toastInfo, toastSucesso } from "@/utils/toast";
 import { useAgendamento } from "@/hooks/useAgendamento";
 import {
   Agendamento as AgendamentoType,
   AtualizarAgendamentoPayload,
+  CamposAutofillDto,
   CardSugestaoDto,
   CriarAgendamentoPayload,
+  autofillAgendamento,
   cadastrarAgendamento,
   atualizarAgendamento,
   sugerir,
@@ -44,9 +46,22 @@ import {
 } from "@/utils/formatarData";
 import { useSearchParams, useRouter } from "next/navigation";
 import style from "./agendamento.module.css";
+import PopupAgendamento from "./popup";
+import Icon from "@/utils/icon";
 
 const FALLBACK_AVATAR = "/img/user.png";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const ROTULOS_CAMPOS_FALTANTES: Record<string, string> = {
+  nomeCliente: "nome do cliente",
+  nomeServico: "nome do serviço",
+  cep: "CEP",
+  logradouro: "logradouro",
+  bairro: "bairro",
+  cidade: "cidade",
+  estado: "estado",
+  dataAgendamento: "data e horário",
+};
 
 function obterDataAgendamento(valor?: string | null): Date | null {
   if (!valor) return null;
@@ -258,6 +273,9 @@ function FormularioAgendamento({
   );
   const [sugestoes, setSugestoes] = useState<CardSugestaoDto[]>([]);
   const [erroSugestoes, setErroSugestoes] = useState<string | null>(null);
+  const [popupAberto, setPopupAberto] = useState(false);
+  const [autofillCarregando, setAutofillCarregando] = useState(false);
+  const [autofillErro, setAutofillErro] = useState<string | null>(null);
 
   const opcoesCep = useMemo(
     () => ({
@@ -281,6 +299,7 @@ function FormularioAgendamento({
     endereco,
     erro: erroCep,
     buscarCep,
+    definirCep,
     handleCepChange,
     handleEnderecoChange,
   } = useBuscarCep(opcoesCep);
@@ -690,399 +709,618 @@ function FormularioAgendamento({
     }
   };
 
+  const abrirPopupIa = useCallback(() => {
+    setAutofillErro(null);
+    setPopupAberto(true);
+  }, []);
+
+  const fecharPopupIa = useCallback(() => {
+    if (autofillCarregando) return;
+    setPopupAberto(false);
+  }, [autofillCarregando]);
+
+  const limparErroAutofill = useCallback(() => setAutofillErro(null), []);
+
+  const aplicarCamposIa = useCallback(
+    (campos: CamposAutofillDto): boolean => {
+      const limpo = (valor?: string | null) => (valor ?? "").trim();
+      let aplicou = false;
+
+      const nome = limpo(campos.nomeCliente);
+      if (nome) {
+        setNomeCliente(nome);
+        limparErroCampo("nomeCliente");
+        aplicou = true;
+      }
+
+      const email = limpo(campos.emailCliente);
+      if (email) {
+        setEmailCliente(email);
+        limparErroCampo("emailCliente");
+        aplicou = true;
+      }
+
+      const telefone = limpo(campos.telefoneCliente);
+      if (telefone) {
+        setTelefoneCliente(formatarTelefone(telefone));
+        limparErroCampo("telefoneCliente");
+        aplicou = true;
+      }
+
+      const servico = limpo(campos.nomeServico);
+      if (servico) {
+        setNomeServico(servico);
+        limparErroCampo("nomeServico");
+        aplicou = true;
+      }
+
+      const descricaoIa = limpo(campos.descricao);
+      if (descricaoIa) {
+        setDescricao(descricaoIa);
+        limparErroCampo("descricao");
+        aplicou = true;
+      }
+
+      const cepIa = limpo(campos.cep).replace(/\D/g, "");
+      if (cepIa) {
+        definirCep(cepIa);
+        limparErroCampo("cep");
+        aplicou = true;
+      }
+
+      const logradouro = limpo(campos.logradouro);
+      if (logradouro) {
+        handleEnderecoChange("rua", logradouro);
+        limparErroCampo("logradouro");
+        aplicou = true;
+      }
+
+      const bairro = limpo(campos.bairro);
+      if (bairro) {
+        handleEnderecoChange("bairro", bairro);
+        limparErroCampo("bairro");
+        aplicou = true;
+      }
+
+      const cidade = limpo(campos.cidade);
+      if (cidade) {
+        handleEnderecoChange("cidade", cidade);
+        limparErroCampo("cidade");
+        aplicou = true;
+      }
+
+      const estadoIa = normalizarEstado(limpo(campos.estado));
+      if (estadoIa) {
+        handleEnderecoChange("estado", estadoIa);
+        limparErroCampo("estado");
+        aplicou = true;
+      }
+
+      const complemento = limpo(campos.complemento);
+      if (complemento) {
+        handleEnderecoChange("complemento", complemento);
+        limparErroCampo("complemento");
+        aplicou = true;
+      }
+
+      const numero = limpo(campos.numero);
+      if (numero) {
+        handleEnderecoChange("numero", numero);
+        limparErroCampo("numero");
+        aplicou = true;
+      }
+
+      const dataBruta = limpo(campos.dataAgendamento);
+      if (dataBruta) {
+        const data = formatarDataLocal(dataBruta);
+
+        if (!Number.isNaN(data.getTime())) {
+          setDataDia(
+            new Date(data.getFullYear(), data.getMonth(), data.getDate()),
+          );
+
+          const hora = data.getHours();
+          if (hora >= 8 && hora <= 17) {
+            setHoraSelecionada(
+              `${String(hora).padStart(2, "0")}:${String(
+                data.getMinutes(),
+              ).padStart(2, "0")}`,
+            );
+          }
+
+          limparErroCampo("dataAgendamento");
+          aplicou = true;
+        }
+      }
+
+      return aplicou;
+    },
+    [definirCep, handleEnderecoChange, limparErroCampo],
+  );
+
+  const handleAutofill = useCallback(
+    async (mensagem: string) => {
+      setAutofillCarregando(true);
+      setAutofillErro(null);
+
+      try {
+        const resposta = await autofillAgendamento({
+          message: mensagem,
+          currentValues: {
+            nomeCliente: nomeCliente.trim() || undefined,
+            emailCliente: emailCliente.trim() || undefined,
+            telefoneCliente: telefoneCliente.trim() || undefined,
+            nomeServico: nomeServico.trim() || undefined,
+            descricao: descricao.trim() || undefined,
+            cep: cep.replace(/\D/g, "") || undefined,
+            logradouro: endereco.rua.trim() || undefined,
+            numero: endereco.numero.trim() || undefined,
+            complemento: endereco.complemento.trim() || undefined,
+            bairro: endereco.bairro.trim() || undefined,
+            cidade: endereco.cidade.trim() || undefined,
+            estado: ufAtual || undefined,
+            dataAgendamento: dataDia ? dataSelecionada : undefined,
+          },
+        });
+
+        const aplicou = aplicarCamposIa(resposta.campos ?? {});
+        if (!aplicou) {
+          setAutofillErro(
+            "A IA não identificou dados na mensagem. Detalhe melhor o atendimento e tente novamente.",
+          );
+          return;
+        }
+
+        const faltantes = (resposta.missingFields ?? []).map(
+          (campo) => ROTULOS_CAMPOS_FALTANTES[campo] ?? campo,
+        );
+
+        setPopupAberto(false);
+
+        if (faltantes.length > 0) {
+          toastInfo(
+            `Campos preenchidos. Ainda faltam: ${faltantes.join(", ")}.`,
+          );
+        } else {
+          toastSucesso(
+            "Formulário preenchido automaticamente. Revise e salve.",
+          );
+        }
+      } catch (error: unknown) {
+        setAutofillErro(
+          DomainException(
+            error,
+            "Não foi possível preencher o formulário com IA.",
+          ),
+        );
+      } finally {
+        setAutofillCarregando(false);
+      }
+    },
+    [
+      nomeCliente,
+      emailCliente,
+      telefoneCliente,
+      nomeServico,
+      descricao,
+      cep,
+      endereco,
+      ufAtual,
+      dataDia,
+      dataSelecionada,
+      aplicarCamposIa,
+    ],
+  );
+
   return (
-    <section className={`flex ${style.containerEtapas}`}>
-      <article
-        id="etapa1"
-        className={`card gap-6 between ${style.parte1} ${
-          fase ? `${style.after} ${style.parte1Hidden}` : style.before
-        } ${animandoSaida === "para3" ? style.fadeOut : ""}`}
-      >
-        <div className="flex_c gap-2">
-          <div>
-            <h2>1ª Etapa - Cliente</h2>
-            <hr />
-          </div>
-          <div className={style.grid_etapa1}>
-            <Input
-              label="Nome do Cliente"
-              placeholder="Gustavo"
-              icon="user"
-              value={nomeCliente}
-              onChange={(e) => {
-                setNomeCliente(e.target.value);
-                limparErroCampo("nomeCliente");
-              }}
-              required
-              error={Boolean(errosCampos.nomeCliente)}
-              errorMessage={errosCampos.nomeCliente}
-              maxLength={100}
-            />
-            <Input
-              label="Email"
-              placeholder="email@email.com"
-              icon="email"
-              email
-              value={emailCliente}
-              onChange={(e) => {
-                setEmailCliente(e.target.value);
-                limparErroCampo("emailCliente");
-              }}
-              required
-              error={Boolean(errosCampos.emailCliente)}
-              errorMessage={errosCampos.emailCliente}
-              maxLength={150}
-            />
-            <Input
-              label="Telefone"
-              placeholder="(11) 11111-1111"
-              icon="whatsapp"
-              value={telefoneCliente}
-              onChange={(e) => {
-                setTelefoneCliente(formatarTelefone(e.target.value));
-                limparErroCampo("telefoneCliente");
-              }}
-              required
-              error={Boolean(errosCampos.telefoneCliente)}
-              errorMessage={errosCampos.telefoneCliente}
-              maxLength={15}
-            />
-          </div>
-        </div>
-
-        <div className="flex_c gap-2">
-          <div>
-            <h2>2ª Etapa - Problema & Local</h2>
-            <hr />
-          </div>
-          <div className={style.grid_etapa2}>
-            <div className="flex_c gap-2">
-              <Input
-                label="Nome do Serviço"
-                placeholder="Serviço de..."
-                icon="service"
-                value={nomeServico}
-                onChange={(e) => {
-                  setNomeServico(e.target.value);
-                  limparErroCampo("nomeServico");
-                }}
-                required
-                error={Boolean(errosCampos.nomeServico)}
-                errorMessage={errosCampos.nomeServico}
-                maxLength={100}
-              />
-              <Input
-                label="Descrição"
-                placeholder="Descrição do problema..."
-                textarea
-                value={descricao}
-                onChange={(e) => {
-                  setDescricao(e.target.value);
-                  limparErroCampo("descricao");
-                }}
-                error={Boolean(errosCampos.descricao)}
-                errorMessage={errosCampos.descricao}
-                maxLength={500}
-              />
-            </div>
-
-            <div className="flex_c gap-2">
-              <div className={style.grid_etapa2_1}>
-                <Input
-                  label="CEP"
-                  placeholder="11111-111"
-                  icon="local"
-                  maxLength={9}
-                  value={cep}
-                  onChange={(e) => {
-                    handleCepChange(e);
-                    limparErroCampo("cep");
-                  }}
-                  onBlur={() => buscarCep(cep)}
-                  error={Boolean(erroCep) || Boolean(errosCampos.cep)}
-                  errorMessage={errosCampos.cep ?? erroCep}
-                />
-                <div className={style.estadoWrapper}>
-                  <div className={style.uf}>
-                    <p>{ufAtual || "--"}</p>
-                  </div>
-                  <Select
-                    label="Estado"
-                    placeholder="Selecione o estado"
-                    options={opcoesEstados}
-                    value={ufAtual}
-                    onChange={(valor: string) => {
-                      handleEnderecoChange(
-                        "estado",
-                        valor.trim().toUpperCase(),
-                      );
-                      limparErroCampo("estado");
-                    }}
-                    required
-                    error={Boolean(errosCampos.estado)}
-                    errorMessage={errosCampos.estado}
-                  />
-                </div>
-              </div>
-
-              <Input
-                label="Rua / Logradouro"
-                placeholder="Rua..."
-                icon="street"
-                value={endereco.rua}
-                onChange={(e) => {
-                  handleEnderecoChange("rua", e.target.value);
-                  limparErroCampo("logradouro");
-                }}
-                required
-                error={Boolean(errosCampos.logradouro)}
-                errorMessage={errosCampos.logradouro}
-                maxLength={100}
-              />
-
-              <div className={style.grid_etapa2_1}>
-                <Input
-                  label="Bairro"
-                  placeholder="Bairro..."
-                  icon="map"
-                  value={endereco.bairro}
-                  onChange={(e) => {
-                    handleEnderecoChange("bairro", e.target.value);
-                    limparErroCampo("bairro");
-                  }}
-                  required
-                  error={Boolean(errosCampos.bairro)}
-                  errorMessage={errosCampos.bairro}
-                  maxLength={100}
-                />
-                <Input
-                  label="Cidade"
-                  placeholder="Cidade..."
-                  icon="city"
-                  value={endereco.cidade}
-                  onChange={(e) => {
-                    handleEnderecoChange("cidade", e.target.value);
-                    limparErroCampo("cidade");
-                  }}
-                  required
-                  error={Boolean(errosCampos.cidade)}
-                  errorMessage={errosCampos.cidade}
-                  maxLength={100}
-                />
-              </div>
-
-              <div className={style.grid_etapa2_2}>
-                <Input
-                  label="Complemento"
-                  placeholder="Complemento..."
-                  icon="complement"
-                  value={endereco.complemento}
-                  onChange={(e) => {
-                    handleEnderecoChange("complemento", e.target.value);
-                    limparErroCampo("complemento");
-                  }}
-                  error={Boolean(errosCampos.complemento)}
-                  errorMessage={errosCampos.complemento}
-                  maxLength={150}
-                />
-                <Input
-                  label="Número"
-                  placeholder="1111"
-                  icon="number"
-                  value={endereco.numero}
-                  onChange={(e) => {
-                    handleEnderecoChange("numero", e.target.value);
-                    limparErroCampo("numero");
-                  }}
-                  required
-                  error={Boolean(errosCampos.numero)}
-                  errorMessage={errosCampos.numero}
-                  maxLength={10}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className={style.botoes}>
-          <Button
-            icon="cancel"
-            link="/dashboard"
-            variant="secondary"
-            className="self-end"
-          >
-            Cancelar
-          </Button>
+    <>
+      <section className={`flex ${style.containerEtapas}`}>
+        <article
+          id="etapa1"
+          className={`card gap-6 between ${style.parte1} ${
+            fase ? `${style.after} ${style.parte1Hidden}` : style.before
+          } ${animandoSaida === "para3" ? style.fadeOut : ""}`}
+        >
           <div className="flex_c gap-2">
-            <button
-              type="button"
-              onClick={pularEtapa}
-              disabled={fase}
-            >
-              Pular etapa
-            </button>
-            <Button
-              type="button"
-              icon="next"
-              onClick={irParaProximaEtapa}
-              disabled={fase}
-              className={fase ? style.btnOff : ""}
-            >
-              Próximo
-            </Button>
+            <div>
+              <div className="flex between">
+                <h2>1ª Etapa - Cliente</h2>
+                <button
+                  type="button"
+                  onClick={abrirPopupIa}
+                  className={`${style.botaoSugestao} gap-1`}
+                >
+                  <Icon name="ai" size={20}/>
+                  Sugestão da IA
+                </button>
+              </div>
+              <hr />
+            </div>
+            <div className={style.grid_etapa1}>
+              <Input
+                label="Nome do Cliente"
+                placeholder="Gustavo"
+                icon="user"
+                value={nomeCliente}
+                onChange={(e) => {
+                  setNomeCliente(e.target.value);
+                  limparErroCampo("nomeCliente");
+                }}
+                required
+                error={Boolean(errosCampos.nomeCliente)}
+                errorMessage={errosCampos.nomeCliente}
+                maxLength={100}
+              />
+              <Input
+                label="Email"
+                placeholder="email@email.com"
+                icon="email"
+                email
+                value={emailCliente}
+                onChange={(e) => {
+                  setEmailCliente(e.target.value);
+                  limparErroCampo("emailCliente");
+                }}
+                required
+                error={Boolean(errosCampos.emailCliente)}
+                errorMessage={errosCampos.emailCliente}
+                maxLength={150}
+              />
+              <Input
+                label="Telefone"
+                placeholder="(11) 11111-1111"
+                icon="whatsapp"
+                value={telefoneCliente}
+                onChange={(e) => {
+                  setTelefoneCliente(formatarTelefone(e.target.value));
+                  limparErroCampo("telefoneCliente");
+                }}
+                required
+                error={Boolean(errosCampos.telefoneCliente)}
+                errorMessage={errosCampos.telefoneCliente}
+                maxLength={15}
+              />
+            </div>
           </div>
-        </div>
-      </article>
 
-      <article
-        id="etapa3"
-        className={`card gap-4 between ${style.parte2} ${
-          !fase ? `${style.display} ${style.parte2Hidden}` : ""
-        } ${animandoSaida === "para1" ? style.fadeOut : ""}`}
-      >
-        <div>
-          <h2>3ª Etapa - Equipe & Local</h2>
-          <hr />
-        </div>
-
-        <div className={style.sugestao}>
-          <div className={`flex_c between gap-4 ${style.colunaSugestao}`}>
-            <div className="flex_c gap-3">
-              <div className={style.selectEquipeBox}>
-                <Avatar
-                  src={imagemEquipeAtual}
-                  alt={equipeAtual?.nomeEquipe || "Equipe"}
-                  size={40}
-                />
-                <Select
-                  label="Equipe"
-                  placeholder="Selecione a equipe"
-                  options={opcoesEquipes}
-                  value={equipeIdSelecionada}
-                  onChange={(valor: string) => {
-                    setEquipeIdSelecionada(valor);
-                    limparErroCampo("equipe");
+          <div className="flex_c gap-2">
+            <div>
+              <h2>2ª Etapa - Problema & Local</h2>
+              <hr />
+            </div>
+            <div className={style.grid_etapa2}>
+              <div className="flex_c gap-2">
+                <Input
+                  label="Nome do Serviço"
+                  placeholder="Serviço de..."
+                  icon="service"
+                  value={nomeServico}
+                  onChange={(e) => {
+                    setNomeServico(e.target.value);
+                    limparErroCampo("nomeServico");
                   }}
                   required
-                  error={Boolean(errosCampos.equipe)}
-                  errorMessage={errosCampos.equipe}
+                  error={Boolean(errosCampos.nomeServico)}
+                  errorMessage={errosCampos.nomeServico}
+                  maxLength={100}
+                />
+                <Input
+                  label="Descrição"
+                  placeholder="Descrição do problema..."
+                  textarea
+                  value={descricao}
+                  onChange={(e) => {
+                    setDescricao(e.target.value);
+                    limparErroCampo("descricao");
+                  }}
+                  error={Boolean(errosCampos.descricao)}
+                  errorMessage={errosCampos.descricao}
+                  maxLength={500}
                 />
               </div>
 
               <div className="flex_c gap-2">
-                {equipeAtual?.funcionarios?.map((funcionario) => (
-                  <div
-                    key={funcionario.funcionarioID}
-                    className={`center gap-2 ${style.funcionarioItem}`}
-                  >
-                    <Avatar
-                      src={obterUrlImagem(
-                        funcionario.imgUrl,
-                        funcionario.funcionarioID,
-                      )}
-                      alt={funcionario.nome}
-                    />
-                    <div>
-                      <h5>{funcionario.nome}</h5>
-                      <p>{funcionario.email}</p>
+                <div className={style.grid_etapa2_1}>
+                  <Input
+                    label="CEP"
+                    placeholder="11111-111"
+                    icon="local"
+                    maxLength={9}
+                    value={cep}
+                    onChange={(e) => {
+                      handleCepChange(e);
+                      limparErroCampo("cep");
+                    }}
+                    onBlur={() => buscarCep(cep)}
+                    error={Boolean(erroCep) || Boolean(errosCampos.cep)}
+                    errorMessage={errosCampos.cep ?? erroCep}
+                  />
+                  <div className={style.estadoWrapper}>
+                    <div className={style.uf}>
+                      <p>{ufAtual || "--"}</p>
                     </div>
+                    <Select
+                      label="Estado"
+                      placeholder="Selecione o estado"
+                      options={opcoesEstados}
+                      value={ufAtual}
+                      onChange={(valor: string) => {
+                        handleEnderecoChange(
+                          "estado",
+                          valor.trim().toUpperCase(),
+                        );
+                        limparErroCampo("estado");
+                      }}
+                      required
+                      error={Boolean(errosCampos.estado)}
+                      errorMessage={errosCampos.estado}
+                    />
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
 
-            <div className="flex_c gap-1">
-              <Calendario
-                compact
-                dataInicial={dataDia}
-                minDate={dataMinima}
-                desabilitarFinaisDeSemana
-                onSelectDate={(novaData) => {
-                  setDataDia(novaData);
-                  limparErroCampo("dataAgendamento");
-                }}
-              />
-              {errosCampos.dataAgendamento && (
-                <span className="input_mensagem" role="alert">
-                  {errosCampos.dataAgendamento}
-                </span>
-              )}
+                <Input
+                  label="Rua / Logradouro"
+                  placeholder="Rua..."
+                  icon="street"
+                  value={endereco.rua}
+                  onChange={(e) => {
+                    handleEnderecoChange("rua", e.target.value);
+                    limparErroCampo("logradouro");
+                  }}
+                  required
+                  error={Boolean(errosCampos.logradouro)}
+                  errorMessage={errosCampos.logradouro}
+                  maxLength={100}
+                />
+
+                <div className={style.grid_etapa2_1}>
+                  <Input
+                    label="Bairro"
+                    placeholder="Bairro..."
+                    icon="map"
+                    value={endereco.bairro}
+                    onChange={(e) => {
+                      handleEnderecoChange("bairro", e.target.value);
+                      limparErroCampo("bairro");
+                    }}
+                    required
+                    error={Boolean(errosCampos.bairro)}
+                    errorMessage={errosCampos.bairro}
+                    maxLength={100}
+                  />
+                  <Input
+                    label="Cidade"
+                    placeholder="Cidade..."
+                    icon="city"
+                    value={endereco.cidade}
+                    onChange={(e) => {
+                      handleEnderecoChange("cidade", e.target.value);
+                      limparErroCampo("cidade");
+                    }}
+                    required
+                    error={Boolean(errosCampos.cidade)}
+                    errorMessage={errosCampos.cidade}
+                    maxLength={100}
+                  />
+                </div>
+
+                <div className={style.grid_etapa2_2}>
+                  <Input
+                    label="Complemento"
+                    placeholder="Complemento..."
+                    icon="complement"
+                    value={endereco.complemento}
+                    onChange={(e) => {
+                      handleEnderecoChange("complemento", e.target.value);
+                      limparErroCampo("complemento");
+                    }}
+                    error={Boolean(errosCampos.complemento)}
+                    errorMessage={errosCampos.complemento}
+                    maxLength={150}
+                  />
+                  <Input
+                    label="Número"
+                    placeholder="1111"
+                    icon="number"
+                    value={endereco.numero}
+                    onChange={(e) => {
+                      handleEnderecoChange("numero", e.target.value);
+                      limparErroCampo("numero");
+                    }}
+                    required
+                    error={Boolean(errosCampos.numero)}
+                    errorMessage={errosCampos.numero}
+                    maxLength={10}
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="flex_c">
-            <Input
-              label="Horário"
-              type="time"
-              min="08:00"
-              max="17:59"
-              step={1800}
-              value={horaSelecionada}
-              onChange={(e) => {
-                setHoraSelecionada(e.target.value);
-                limparErroCampo("dataAgendamento");
-              }}
-              required
-            />
-            <div className={`scroll ${style.sugestoesScroll}`}>
-              <div className={style.sugestoesLista}>
-                {!enderecoParaSugestao ? (
-                  <p className="p-4 text-center">
-                    Preencha o endereço completo para receber sugestões.
-                  </p>
-                ) : erroSugestoes ? (
-                  <p className="p-4 text-center">{erroSugestoes}</p>
-                ) : sugestoes.length === 0 ? (
-                  <p className="p-4 text-center">
-                    Nenhuma sugestão de equipe e horário disponível.
-                  </p>
-                ) : (
-                  sugestoes.map((sugestao) => (
-                    <CardSugestao
-                      key={`${sugestao.equipeID}-${sugestao.dataHoraSugerida}`}
-                      dataHoraSugerida={sugestao.dataHoraSugerida}
-                      nomeEquipe={sugestao.nomeEquipe}
-                      motivoProximidade={sugestao.motivoProximidade}
-                      distanciaKm={sugestao.distanciaKm}
-                      ativo={sugestaoSelecionada(sugestao)}
-                      onClick={() => aplicarSugestao(sugestao)}
-                    />
-                  ))
+          <div className={style.botoes}>
+            <Button
+              icon="cancel"
+              link="/dashboard"
+              variant="secondary"
+              className="self-end"
+            >
+              Cancelar
+            </Button>
+            <div className="flex_c gap-2">
+              <button type="button" onClick={pularEtapa} disabled={fase}>
+                Pular etapa
+              </button>
+              <Button
+                type="button"
+                icon="next"
+                onClick={irParaProximaEtapa}
+                disabled={fase}
+                className={fase ? style.botaoOff : ""}
+              >
+                Próximo
+              </Button>
+            </div>
+          </div>
+        </article>
+
+        <article
+          id="etapa3"
+          className={`card gap-4 between ${style.parte2} ${
+            !fase ? `${style.display} ${style.parte2Hidden}` : ""
+          } ${animandoSaida === "para1" ? style.fadeOut : ""}`}
+        >
+          <div>
+            <h2>3ª Etapa - Equipe & Local</h2>
+            <hr />
+          </div>
+
+          <div className={style.sugestao}>
+            <div className={`flex_c between gap-4 ${style.colunaSugestao}`}>
+              <div className="flex_c gap-3">
+                <div className={style.selectEquipeBox}>
+                  <Avatar
+                    src={imagemEquipeAtual}
+                    alt={equipeAtual?.nomeEquipe || "Equipe"}
+                    size={40}
+                  />
+                  <Select
+                    label="Equipe"
+                    placeholder="Selecione a equipe"
+                    options={opcoesEquipes}
+                    value={equipeIdSelecionada}
+                    onChange={(valor: string) => {
+                      setEquipeIdSelecionada(valor);
+                      limparErroCampo("equipe");
+                    }}
+                    required
+                    error={Boolean(errosCampos.equipe)}
+                    errorMessage={errosCampos.equipe}
+                  />
+                </div>
+
+                <div className="flex_c gap-2">
+                  {equipeAtual?.funcionarios?.map((funcionario) => (
+                    <div
+                      key={funcionario.funcionarioID}
+                      className={`center gap-2 ${style.funcionarioItem}`}
+                    >
+                      <Avatar
+                        src={obterUrlImagem(
+                          funcionario.imgUrl,
+                          funcionario.funcionarioID,
+                        )}
+                        alt={funcionario.nome}
+                      />
+                      <div>
+                        <h5>{funcionario.nome}</h5>
+                        <p>{funcionario.email}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex_c gap-1">
+                <Calendario
+                  compact
+                  dataInicial={dataDia}
+                  minDate={dataMinima}
+                  desabilitarFinaisDeSemana
+                  onSelectDate={(novaData) => {
+                    setDataDia(novaData);
+                    limparErroCampo("dataAgendamento");
+                  }}
+                />
+                {errosCampos.dataAgendamento && (
+                  <span className="input_mensagem" role="alert">
+                    {errosCampos.dataAgendamento}
+                  </span>
                 )}
               </div>
             </div>
-          </div>
-        </div>
 
-        <div className={style.botoes}>
-          <Button
-            type="button"
-            icon="next"
-            variant="secondary"
-            onClick={voltarEtapaAnterior}
-            disabled={!fase || salvando}
-            className={`${style.btnRotated} ${!fase ? style.btnOff : ""}`}
-          >
-            Voltar
-          </Button>
-          <Button
-            type="button"
-            icon="save"
-            onClick={handleSalvar}
-            loading={salvando}
-            disabled={salvando}
-          >
-            {salvando
-              ? "Salvando..."
-              : isReagendamento
-                ? "Reagendar"
-                : idEdicao
-                  ? "Atualizar"
-                  : "Salvar"}
-          </Button>
-        </div>
-      </article>
-    </section>
+            <div className="flex_c">
+              <Input
+                label="Horário"
+                type="time"
+                min="08:00"
+                max="17:59"
+                step={1800}
+                value={horaSelecionada}
+                onChange={(e) => {
+                  setHoraSelecionada(e.target.value);
+                  limparErroCampo("dataAgendamento");
+                }}
+                required
+              />
+              <div className={`scroll ${style.sugestoesScroll}`}>
+                <div className={style.sugestoesLista}>
+                  {!enderecoParaSugestao ? (
+                    <p className="p-4 text-center">
+                      Preencha o endereço completo para receber sugestões.
+                    </p>
+                  ) : erroSugestoes ? (
+                    <p className="p-4 text-center">{erroSugestoes}</p>
+                  ) : sugestoes.length === 0 ? (
+                    <p className="p-4 text-center">
+                      Nenhuma sugestão de equipe e horário disponível.
+                    </p>
+                  ) : (
+                    sugestoes.map((sugestao) => (
+                      <CardSugestao
+                        key={`${sugestao.equipeID}-${sugestao.dataHoraSugerida}`}
+                        dataHoraSugerida={sugestao.dataHoraSugerida}
+                        nomeEquipe={sugestao.nomeEquipe}
+                        motivoProximidade={sugestao.motivoProximidade}
+                        distanciaKm={sugestao.distanciaKm}
+                        ativo={sugestaoSelecionada(sugestao)}
+                        onClick={() => aplicarSugestao(sugestao)}
+                      />
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className={style.botoes}>
+            <Button
+              type="button"
+              icon="next"
+              variant="secondary"
+              onClick={voltarEtapaAnterior}
+              disabled={!fase || salvando}
+              className={`${style.botaoRotated} ${!fase ? style.botaoOff : ""}`}
+            >
+              Voltar
+            </Button>
+            <Button
+              type="button"
+              icon="save"
+              onClick={handleSalvar}
+              loading={salvando}
+              disabled={salvando}
+            >
+              {salvando
+                ? "Salvando..."
+                : isReagendamento
+                  ? "Reagendar"
+                  : idEdicao
+                    ? "Atualizar"
+                    : "Salvar"}
+            </Button>
+          </div>
+        </article>
+      </section>
+      <PopupAgendamento
+        aberto={popupAberto}
+        carregando={autofillCarregando}
+        erro={autofillErro}
+        onFechar={fecharPopupIa}
+        onLimparErro={limparErroAutofill}
+        onEnviar={handleAutofill}
+      />
+    </>
   );
 }
 

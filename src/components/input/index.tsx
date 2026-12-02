@@ -20,6 +20,7 @@ interface BaseInputProps extends Omit<
   placeholder?: string;
   type?: string;
   label?: string;
+  labelIcon?: IconName;
   error?: boolean;
   errorMessage?: string;
   textarea?: boolean;
@@ -39,6 +40,7 @@ export default function Input({
   placeholder = "",
   type = "text",
   label = "",
+  labelIcon,
   textarea,
   error,
   errorMessage,
@@ -108,6 +110,7 @@ export default function Input({
     <div className={`container ${error ? "error" : ""}`}>
       {label && (
         <label htmlFor={label} className="label">
+          {labelIcon && <Icon name={labelIcon} size={20} />}
           {label} {required && "*"}
         </label>
       )}
@@ -135,6 +138,7 @@ export default function Input({
     <div className={`container ${error ? style.error : ""}`}>
       {label && (
         <label htmlFor={label} className="label">
+          {labelIcon && <Icon name={labelIcon} size={20} />}
           {label} {required && "*"}
         </label>
       )}

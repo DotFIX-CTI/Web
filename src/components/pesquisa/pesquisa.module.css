@@ -11,7 +11,7 @@
 
 .pesquisa_input {
   width: 100%;
-  height: 40px;
+  height: var(--size10);
   border: var(--border-off);
   border-radius: var(--size3);
   background-color: var(--input-bg);
@@ -29,7 +29,7 @@
 }
 
 .option {
-  height: 40px;
+  height: var(--size10);
   border: none;
   padding: 0.35rem 0.65rem;
   border-radius: var(--size3);

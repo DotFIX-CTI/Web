@@ -33,6 +33,7 @@ export const DomainException = (
       const errosValidacao = extrairErrosValidation(obj.errors);
       if (errosValidacao) return errosValidacao;
 
+      if (typeof obj.detail === "string" && obj.detail) return obj.detail;
       if (typeof obj.title === "string" && obj.title) return obj.title;
     }
   }

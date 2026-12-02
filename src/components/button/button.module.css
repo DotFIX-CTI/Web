@@ -4,9 +4,9 @@
   font-weight: 500;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  max-height: 40px;
-  padding: 0 16px;
+  min-height: var(--size10);
+  max-height: var(--size10);
+  padding: 0 var(--size4);
   white-space: nowrap;
   border-radius: var(--size1);
   cursor: pointer;
@@ -57,6 +57,6 @@
   }
 }
 
-.loading_btn {
+.loading_botao {
   animation: spin 1s linear infinite;
 }

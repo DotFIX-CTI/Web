@@ -29,11 +29,11 @@
 }
 
 .input {
-  height: 40px;
+  height: var(--size10);
 }
 
 .textarea {
-  padding: 8px 8px 4px;
+  padding: var(--size2) var(--size2) var(--size1);
   height: 200px;
   min-height: 225px;
   max-height: 225px;
@@ -77,7 +77,7 @@
 
 .footer {
   position: relative;
-  margin-top: 4px;
+  margin-top: var(--size1);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -91,7 +91,6 @@
 }
 
 .counter {
-  margin-left: auto;
   font-size: 0.75rem;
   white-space: nowrap;
 }

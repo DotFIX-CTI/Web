@@ -67,6 +67,50 @@ export interface SugestaoResponseDto {
   sugestoes: CardSugestaoDto[];
 }
 
+// DTO - POST autofill (extração de campos via IA)
+export interface AutofillCurrentValues {
+  nomeCliente?: string;
+  emailCliente?: string;
+  telefoneCliente?: string;
+  nomeServico?: string;
+  descricao?: string;
+  cep?: string;
+  logradouro?: string;
+  numero?: string;
+  complemento?: string;
+  bairro?: string;
+  cidade?: string;
+  estado?: string;
+  dataAgendamento?: string;
+}
+
+export interface AutofillRequestDto {
+  message: string;
+  currentValues?: AutofillCurrentValues;
+}
+
+export interface CamposAutofillDto {
+  nomeCliente?: string | null;
+  emailCliente?: string | null;
+  telefoneCliente?: string | null;
+  nomeServico?: string | null;
+  descricao?: string | null;
+  cep?: string | null;
+  logradouro?: string | null;
+  numero?: string | null;
+  complemento?: string | null;
+  bairro?: string | null;
+  cidade?: string | null;
+  estado?: string | null;
+  dataAgendamento?: string | null;
+}
+
+export interface AutofillResponseDto {
+  campos: CamposAutofillDto;
+  missingFields: string[];
+  isComplete: boolean;
+}
+
 // DTO - PATCH solicitar-reagendamento
 export interface SolicitarReagendamentoDto {
   justificativa: string;
@@ -214,6 +258,23 @@ export async function sugerir(
     return response.data;
   } catch (error: unknown) {
     throw criarErroRequisicao(error, "Erro ao gerar sugestões");
+  }
+}
+
+// POST (preenchimento automático do formulário a partir de texto livre)
+export async function autofillAgendamento(
+  payload: AutofillRequestDto,
+): Promise<AutofillResponseDto> {
+  try {
+    const response = await api.post<AutofillResponseDto>(
+      "Agendamento/autofill",
+      payload,
+      // A IA pode levar mais que o timeout padrão da API (30s no backend)
+      { timeout: 45000 },
+    );
+    return response.data;
+  } catch (error: unknown) {
+    throw criarErroRequisicao(error, "Erro ao preencher o formulário com IA");
   }
 }
 
