@@ -549,6 +549,7 @@
   font-weight: 600;
   box-shadow: var(--shadow);
   border-radius: var(--size2);
+  z-index: 10000;
 }
 
 /*? ┌──────────────────────────┐ */
