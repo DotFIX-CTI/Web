@@ -1,53 +1,23 @@
 "use client";
 
-import Icon from "@/utils/icon";
-import Main from "@/utils/main";
-import Button from "@/components/button";
-import CardMapa from "@/components/cards/cardMapa";
-import CardEquipe from "@/components/cards/cardEquipe";
-import { useEffect, useState } from "react";
-import { Erro } from "@/api/domainException";
 import { useParams, useRouter } from "next/navigation";
-import { Equipe, listarEquipePorId } from "@/api/equipe";
+import Main from "@/utils/main";
+import Icon from "@/utils/icon";
+import Button from "@/components/button";
+import CardEquipe from "@/components/cards/cardEquipe";
+import CardMapa from "@/components/cards/cardMapa";
+import { useEquipe } from "@/hooks/useEquipe";
+import { resolverClasseStatusEquipe } from "@/utils/status";
 
 export default function DetalheEquipePage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const equipeId = Number(params?.id);
-  const idValido = Boolean(equipeId && !Number.isNaN(equipeId));
+  const idValido = Number.isInteger(equipeId) && equipeId > 0;
 
-  const [equipe, setEquipe] = useState<Equipe | null>(null);
-  const [carregando, setCarregando] = useState(idValido);
-  const [erro, setErro] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!idValido) {
-      Erro("ID da equipe inválido.");
-      return;
-    }
-
-    let ativo = true;
-
-    listarEquipePorId(equipeId)
-      .then((dados: Equipe) => {
-        if (!ativo) return;
-        setEquipe(dados);
-        setErro(null);
-      })
-      .catch((error: unknown) => {
-        if (!ativo) return;
-        Erro("Erro ao carregar detalhes da equipe.", error);
-        setErro("Erro ao carregar detalhes da equipe.");
-      })
-      .finally(() => {
-        if (!ativo) return;
-        setCarregando(false);
-      });
-
-    return () => {
-      ativo = false;
-    };
-  }, [equipeId, idValido]);
+  const { equipe, carregando, erro } = useEquipe(
+    idValido ? equipeId : undefined,
+  );
 
   if (!idValido) {
     return (
@@ -74,36 +44,26 @@ export default function DetalheEquipePage() {
   }
 
   const statusLabel =
-    (
-      equipe as Equipe & {
-        nomeStatus?: string;
-        statusEquipe?: { nomeStatus?: string };
-      }
-    ).statusEquipe?.nomeStatus ??
-    (equipe as Equipe & { nomeStatus?: string }).nomeStatus ??
-    `Equipe #${equipe.equipeID}`;
+    equipe.statusEquipe?.nomeStatus ?? `Equipe #${equipe.equipeID}`;
+  const classeStatus = resolverClasseStatusEquipe(equipe);
 
   return (
     <Main responsive>
       <section className="grid3 gap-12 max_width max_height">
         <div className="flex_c gap-8">
-          <article className="card between gap-4 h-[100%]">
+          <article className={`card between gap-4 h-[100%] ${classeStatus}`}>
             <div className="flex_c gap-4">
               <div className="flex_c">
                 <h1 className="upper">{equipe.nomeEquipe}</h1>
                 <h4>{statusLabel}</h4>
               </div>
 
-              <p>
-                {equipe.enderecoAtual ||
-                  "Localização atual em campo monitorada pelo GPS."}
-              </p>
+              <p>{equipe.enderecoAtual || "Endereço não informado."}</p>
 
               {(equipe.latitude != null || equipe.longitude != null) && (
                 <p className="flex gap-1 small_txt">
                   <Icon name="local" size={18} />
-                  Lat: {equipe.latitude ?? "—"} | Long:{" "}
-                  {equipe.longitude ?? "—"}
+                  Lat: {equipe.latitude ?? "—"} | Long: {equipe.longitude ?? "—"}
                 </p>
               )}
             </div>

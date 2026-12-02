@@ -45,7 +45,6 @@ export function useFuncionario({
   const [erro, setErro] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Libera object URLs criadas localmente quando o preview mudar ou desmontar
   useEffect(() => {
     return () => {
       if (fotoPreview?.startsWith("blob:")) {
@@ -54,7 +53,7 @@ export function useFuncionario({
     };
   }, [fotoPreview]);
 
-  // Sincroniza estado quando a prop funcionario mudar durante a renderização
+  // Reajusta o formulário quando o registro carregado muda.
   const [prevFuncionario, setPrevFuncionario] = useState(funcionario);
   if (prevFuncionario !== funcionario) {
     setPrevFuncionario(funcionario);
@@ -101,13 +100,13 @@ export function useFuncionario({
 
     if (!nomeFormatado || !emailFormatado) {
       const msg = "Preencha pelo menos o nome e o e-mail.";
-      Erro(msg, undefined);
+      Erro(msg, undefined, setErro);
       return;
     }
 
     if (!isEdicao && !senha) {
       const msg = "Informe uma senha para o novo funcionário.";
-      Erro(msg, undefined);
+      Erro(msg, undefined, setErro);
       return;
     }
 
@@ -143,7 +142,7 @@ export function useFuncionario({
       onSucesso?.(resultado);
       router.push("/equipe");
     } catch (error: unknown) {
-      Erro("Não foi possível salvar o funcionário.", error);
+      Erro("Não foi possível salvar o funcionário.", error, setErro);
     } finally {
       setLoading(false);
     }

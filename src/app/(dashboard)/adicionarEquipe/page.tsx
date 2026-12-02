@@ -161,9 +161,8 @@ function FormularioEquipe({ idEdicao, equipe }: FormularioEquipeProps) {
         toastSucesso("Equipe adicionada com sucesso!");
         router.push("/equipe");
       }
-    } catch (error) {
-      console.error("Erro ao salvar equipe:", error);
-      toastErro(`Erro ao ${idEdicao ? "editar" : "salvar"} equipe!`);
+    } catch {
+      // O hook useEquipes já notifica a falha.
     }
   };
 

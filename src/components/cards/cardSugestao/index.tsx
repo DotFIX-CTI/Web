@@ -16,7 +16,7 @@ export default function CardSugestao({
   distanciaKm,
   ativo,
   onClick,
-}: CardSugestaoProps = {}) {
+}: CardSugestaoProps) {
   const data = dataHoraSugerida ? formatarData(dataHoraSugerida) : "";
   const hora = dataHoraSugerida ? formatarHora(dataHoraSugerida) : "";
   const distancia =
@@ -31,11 +31,13 @@ export default function CardSugestao({
         onClick ? "cursor-pointer hover:opacity-90 transition-all" : ""
       } ${ativo ? "ring-2 ring-[var(--primary)] shadow-md" : ""}`}
     >
-      <div className="center between">
-        <h5>{data || "01/03/2026"}</h5>
-        <h5>{hora || "15:00"}</h5>
-      </div>
-      <p className="self-end">{nomeEquipe || "Equipe de Redes"}</p>
+      {(data || hora) && (
+        <div className="center between">
+          {data && <h5>{data}</h5>}
+          {hora && <h5>{hora}</h5>}
+        </div>
+      )}
+      {nomeEquipe && <p className="self-end">{nomeEquipe}</p>}
       {motivoProximidade && <p className="self-end">{motivoProximidade}</p>}
       {distancia && <p className="self-end">{distancia}</p>}
     </article>

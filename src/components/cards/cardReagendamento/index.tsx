@@ -15,15 +15,8 @@ export default function CardReagendamento({
   ativo,
   onClick,
 }: CardReagendamentoProps) {
-  const dadosFormatados = useDadosAgendamento(agendamento, nomeEquipe);
-  const classeStatus = dadosFormatados.classeStatus;
-
-  const titulo = agendamento?.nomeServico || "Link dedicado 10gbps";
-  const equipe =
-    nomeEquipe || dadosFormatados?.equipeExibida || "Equipe de Redes";
-  const endereco =
-    dadosFormatados?.enderecoCompleto ||
-    "R. Salgado de Castro, 46 - Centro, Diadema - SP, 09920-690";
+  const { classeStatus, equipeExibida, enderecoCompleto } =
+    useDadosAgendamento(agendamento, nomeEquipe);
 
   return (
     <article
@@ -33,12 +26,14 @@ export default function CardReagendamento({
       } ${ativo ? "ring-2 ring-[var(--primary)] shadow-md" : ""}`}
     >
       <div className="flex_c">
-        <h3 className="upper">{titulo}</h3>
-        <h5>{equipe}</h5>
+        <h3 className="upper">
+          {agendamento.nomeServico || "Serviço sem nome"}
+        </h3>
+        <h5>{equipeExibida}</h5>
       </div>
       <div className="center gap-1 smooth_info">
         <Icon name="local" size={24} />
-        <p>{endereco}</p>
+        <p>{enderecoCompleto}</p>
       </div>
     </article>
   );

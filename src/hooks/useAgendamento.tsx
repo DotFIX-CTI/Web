@@ -24,8 +24,7 @@ export function useAgendamento(id: number) {
       })
       .catch((error: unknown) => {
         if (cancelado) return;
-        Erro("Agendamento não encontrado.", error);
-        setErro("Agendamento não encontrado.");
+        Erro("Agendamento não encontrado.", error, setErro);
       })
       .finally(() => {
         if (cancelado) return;

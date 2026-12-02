@@ -46,7 +46,7 @@ export default function CardEquipe({ equipe }: CardEquipeProps) {
 
       <p className="center gap-1">
         <Icon name="local" size={20} />
-        {equipe.enderecoAtual}
+        {equipe.enderecoAtual?.trim() || "Endereço não informado"}
       </p>
 
       <div className={`flex_c gap-2 ${style.action} ${classeStatus}_bg`}>

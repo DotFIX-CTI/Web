@@ -1,10 +1,11 @@
 "use client";
 
 import Icon from "@/utils/icon";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Agendamento } from "@/api/agendamento";
+import { formatarDataLocal } from "@/utils/formatarData";
 import { obterDadosAgendamento } from "@/utils/agendamento";
-import { resolverStatusAgendamento } from "@/hooks/useDadosAgendamentos";
+import { resolverClasseStatusAgendamento } from "@/utils/status";
 import {
   obterDiasDoMesPorSemana,
   Semana,
@@ -19,27 +20,6 @@ const corPorStatus: Record<string, string> = {
   atrasado: "var(--error)",
   cancelado: "var(--cancel)",
 };
-
-function parseDataCalendario(dataStr: string): Date {
-  if (!dataStr) return new Date(NaN);
-
-  if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(dataStr)) {
-    return new Date(dataStr);
-  }
-
-  const [dataParte, horaParte = "12:00:00"] = dataStr.split("T");
-  const [ano, mes, dia] = dataParte.split("-").map(Number);
-  const [hora, minuto, segundo = 0] = horaParte.split(":").map(Number);
-
-  return new Date(
-    ano,
-    (mes || 1) - 1,
-    dia || 1,
-    hora || 0,
-    minuto || 0,
-    segundo || 0,
-  );
-}
 
 interface CalendarioProps {
   compact?: boolean;
@@ -69,13 +49,19 @@ export default function Calendario({
     return dataInicial.getDate();
   });
 
-  useEffect(() => {
-    if (!dataInicial || Number.isNaN(dataInicial.getTime())) return;
-    setDataAtual(
-      new Date(dataInicial.getFullYear(), dataInicial.getMonth(), 1),
-    );
-    setDiaSelecionado(dataInicial.getDate());
-  }, [dataInicial]);
+  const chaveDataInicial = dataInicial ? dataInicial.getTime() : null;
+  const [chaveAnterior, setChaveAnterior] = useState(chaveDataInicial);
+
+  if (chaveAnterior !== chaveDataInicial) {
+    setChaveAnterior(chaveDataInicial);
+
+    if (dataInicial && !Number.isNaN(dataInicial.getTime())) {
+      setDataAtual(
+        new Date(dataInicial.getFullYear(), dataInicial.getMonth(), 1),
+      );
+      setDiaSelecionado(dataInicial.getDate());
+    }
+  }
 
   const ano = dataAtual.getFullYear();
   const mes = dataAtual.getMonth();
@@ -85,12 +71,12 @@ export default function Calendario({
   const corPorDia = new Map<number, string>();
 
   agendamentos.forEach((ag) => {
-    const chaveStatus = resolverStatusAgendamento(ag);
+    const chaveStatus = resolverClasseStatusAgendamento(ag);
 
     if (chaveStatus === "cancelado") return;
 
     const { dataAgendamento } = obterDadosAgendamento(ag);
-    const dataAg = parseDataCalendario(dataAgendamento);
+    const dataAg = formatarDataLocal(dataAgendamento);
 
     if (
       !Number.isNaN(dataAg.getTime()) &&

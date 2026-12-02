@@ -25,8 +25,7 @@ export function useEquipe(id?: number) {
       })
       .catch((error: unknown) => {
         if (cancelado) return;
-        Erro("Erro ao carregar os detalhes da equipe.", error);
-        setErro("Erro ao carregar os detalhes da equipe.");
+        Erro("Erro ao carregar os detalhes da equipe.", error, setErro);
       })
       .finally(() => {
         if (cancelado) return;

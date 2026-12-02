@@ -26,8 +26,7 @@ export function useAgendamentos() {
       })
       .catch((error: unknown) => {
         if (cancelado) return;
-        Erro("Erro ao carregar agendamentos.", error);
-        setErro("Erro ao carregar agendamentos.");
+        Erro("Erro ao carregar agendamentos.", error, setErro);
       })
       .finally(() => {
         if (cancelado) return;
@@ -49,8 +48,7 @@ export function useAgendamentos() {
       setAgendamentos(lista);
       return lista;
     } catch (error: unknown) {
-      Erro("Erro ao carregar agendamentos.", error);
-      setErro("Erro ao carregar agendamentos.");
+      Erro("Erro ao carregar agendamentos.", error, setErro);
     } finally {
       setCarregando(false);
     }

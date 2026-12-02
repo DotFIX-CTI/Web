@@ -13,7 +13,6 @@ import { obterDadosAgendamento } from "@/utils/agendamento";
 export default function DetalheAgendamento() {
   const params = useParams<{ id: string }>();
 
-  // 1. Busca os dados do agendamento pelo ID da rota (/detalheAgendamento/[id])
   const {
     agendamento,
     carregando: carregandoAg,
@@ -24,7 +23,6 @@ export default function DetalheAgendamento() {
     ? obterDadosAgendamento(agendamento)
     : null;
 
-  // 2. Busca os dados da equipe vinculada assim que o agendamento carregar
   const { equipe, carregando: carregandoEq } = useEquipe(
     dadosAgendamento?.equipeId ?? 0,
   );

@@ -20,8 +20,7 @@ export function useFuncionarios() {
       })
       .catch((error: unknown) => {
         if (cancelado) return;
-        Erro("Erro ao carregar os funcionários.", error);
-        setErro("Erro ao carregar os funcionários.");
+        Erro("Erro ao carregar os funcionários.", error, setErro);
       })
       .finally(() => {
         if (cancelado) return;
