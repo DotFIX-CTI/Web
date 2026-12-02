@@ -34,8 +34,12 @@ import { obterUrlImagemEquipe } from "@/api/equipe";
 import { DomainException, RequisicaoError } from "@/api/domainException";
 import { formatarTelefone, normalizarTexto } from "@/utils/formatarTexto";
 import {
+  ehMesmoDia,
+  formatarData,
   formatarDataLocal,
   formatarHora,
+  formatarHoraData,
+  inicioDoDia,
   montarDataHoraLocal,
 } from "@/utils/formatarData";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -217,6 +221,7 @@ function FormularioAgendamento({
 }: FormularioAgendamentoProps) {
   const router = useRouter();
   const timeoutTransicaoRef = useRef<number | null>(null);
+  const autoSugestaoRef = useRef(false);
 
   const [fase, setFase] = useState<boolean>(isReagendamento);
   const [animandoSaida, setAnimandoSaida] = useState<"para3" | "para1" | null>(
@@ -287,6 +292,24 @@ function FormularioAgendamento({
     [dataDia, horaSelecionada],
   );
 
+  const dataMinima = useMemo(() => inicioDoDia(new Date()), []);
+
+  const sugestaoSelecionada = useCallback(
+    (sugestao: CardSugestaoDto) => {
+      if (!dataDia || String(sugestao.equipeID) !== equipeIdSelecionada) {
+        return false;
+      }
+
+      const data = formatarDataLocal(sugestao.dataHoraSugerida);
+      if (Number.isNaN(data.getTime())) return false;
+
+      return (
+        ehMesmoDia(data, dataDia) && formatarHoraData(data) === horaSelecionada
+      );
+    },
+    [dataDia, equipeIdSelecionada, horaSelecionada],
+  );
+
   const enderecoParaSugestao = useMemo(() => {
     const cepDigitos = cep.replace(/\D/g, "");
     if (cepDigitos.length !== 8) return null;
@@ -308,6 +331,37 @@ function FormularioAgendamento({
     };
   }, [cep, endereco, ufAtual]);
 
+  const limparErroCampo = useCallback((campo: CampoFormulario) => {
+    setErrosCampos((prev) => {
+      if (!(campo in prev)) return prev;
+      const proximo = { ...prev };
+      delete proximo[campo];
+      return proximo;
+    });
+  }, []);
+
+  const aplicarSugestao = useCallback(
+    (sugestao: CardSugestaoDto) => {
+      const data = formatarDataLocal(sugestao.dataHoraSugerida);
+
+      if (!Number.isNaN(data.getTime())) {
+        setDataDia(
+          new Date(data.getFullYear(), data.getMonth(), data.getDate()),
+        );
+        setHoraSelecionada(
+          `${String(data.getHours()).padStart(2, "0")}:${String(
+            data.getMinutes(),
+          ).padStart(2, "0")}`,
+        );
+      }
+
+      setEquipeIdSelecionada(String(sugestao.equipeID));
+      limparErroCampo("equipe");
+      limparErroCampo("dataAgendamento");
+    },
+    [limparErroCampo],
+  );
+
   useEffect(() => {
     if (!fase || !enderecoParaSugestao) return;
 
@@ -316,13 +370,37 @@ function FormularioAgendamento({
     sugerir(enderecoParaSugestao)
       .then((resultado) => {
         if (cancelado) return;
-        setSugestoes(
-          Array.isArray(resultado.sugestoes) ? resultado.sugestoes : [],
-        );
+
+        const lista = Array.isArray(resultado.sugestoes)
+          ? resultado.sugestoes
+          : [];
+
+        setSugestoes(lista);
         setErroSugestoes(null);
+
+        const deveSugerir = autoSugestaoRef.current;
+        autoSugestaoRef.current = false;
+
+        if (!deveSugerir) return;
+
+        const agora = Date.now();
+        const sugestao = lista.find((item) => {
+          const data = formatarDataLocal(item.dataHoraSugerida);
+          return !Number.isNaN(data.getTime()) && data.getTime() > agora;
+        });
+
+        if (!sugestao) return;
+
+        aplicarSugestao(sugestao);
+        toastSucesso(
+          `Equipe ${sugestao.nomeEquipe} sugerida para ${formatarData(
+            sugestao.dataHoraSugerida,
+          )} às ${formatarHora(sugestao.dataHoraSugerida)}.`,
+        );
       })
       .catch((error: unknown) => {
         if (cancelado) return;
+        autoSugestaoRef.current = false;
         setSugestoes([]);
         setErroSugestoes(
           DomainException(
@@ -335,7 +413,7 @@ function FormularioAgendamento({
     return () => {
       cancelado = true;
     };
-  }, [fase, enderecoParaSugestao]);
+  }, [fase, enderecoParaSugestao, aplicarSugestao]);
 
   // Limpa timers pendentes ao desmontar
   useEffect(() => {
@@ -344,15 +422,6 @@ function FormularioAgendamento({
         window.clearTimeout(timeoutTransicaoRef.current);
       }
     };
-  }, []);
-
-  const limparErroCampo = useCallback((campo: CampoFormulario) => {
-    setErrosCampos((prev) => {
-      if (!(campo in prev)) return prev;
-      const proximo = { ...prev };
-      delete proximo[campo];
-      return proximo;
-    });
   }, []);
 
   const validarFormulario = useCallback((): ErrosCampos => {
@@ -418,6 +487,19 @@ function FormularioAgendamento({
       } else if (dataDia.getDay() === 0 || dataDia.getDay() === 6) {
         erros.dataAgendamento =
           "Não realizamos agendamentos aos finais de semana.";
+      } else if (!idEdicao || isReagendamento) {
+        const dataHora = new Date(
+          dataDia.getFullYear(),
+          dataDia.getMonth(),
+          dataDia.getDate(),
+          horaNumero,
+          minutoNumero,
+          0,
+        );
+
+        if (dataHora.getTime() <= Date.now()) {
+          erros.dataAgendamento = "Selecione uma data e um horário futuros.";
+        }
       }
     }
 
@@ -432,6 +514,8 @@ function FormularioAgendamento({
     equipeIdSelecionada,
     dataDia,
     horaSelecionada,
+    idEdicao,
+    isReagendamento,
   ]);
 
   const transicionarFase = useCallback(
@@ -464,6 +548,9 @@ function FormularioAgendamento({
       return;
     }
 
+    autoSugestaoRef.current =
+      Number.isNaN(idEdicao) && (!equipeIdSelecionada || !dataDia);
+
     transicionarFase(true, "para3");
   };
 
@@ -493,28 +580,6 @@ function FormularioAgendamento({
   const imagemEquipeAtual = useMemo(
     () => obterUrlImagemEquipe(equipeAtual?.imgUrl),
     [equipeAtual],
-  );
-
-  const aplicarSugestao = useCallback(
-    (sugestao: CardSugestaoDto) => {
-      const data = formatarDataLocal(sugestao.dataHoraSugerida);
-
-      if (!Number.isNaN(data.getTime())) {
-        setDataDia(
-          new Date(data.getFullYear(), data.getMonth(), data.getDate()),
-        );
-        setHoraSelecionada(
-          `${String(data.getHours()).padStart(2, "0")}:${String(
-            data.getMinutes(),
-          ).padStart(2, "0")}`,
-        );
-      }
-
-      setEquipeIdSelecionada(String(sugestao.equipeID));
-      limparErroCampo("equipe");
-      limparErroCampo("dataAgendamento");
-    },
-    [limparErroCampo],
   );
 
   useEffect(() => {
@@ -629,11 +694,11 @@ function FormularioAgendamento({
     <section className={`flex ${style.containerEtapas}`}>
       <article
         id="etapa1"
-        className={`card gap-8 between ${style.parte1} ${
+        className={`card gap-6 between ${style.parte1} ${
           fase ? `${style.after} ${style.parte1Hidden}` : style.before
         } ${animandoSaida === "para3" ? style.fadeOut : ""}`}
       >
-        <div className="flex_c gap-4">
+        <div className="flex_c gap-2">
           <div>
             <h2>1ª Etapa - Cliente</h2>
             <hr />
@@ -685,13 +750,13 @@ function FormularioAgendamento({
           </div>
         </div>
 
-        <div className="flex_c gap-4">
+        <div className="flex_c gap-2">
           <div>
             <h2>2ª Etapa - Problema & Local</h2>
             <hr />
           </div>
           <div className={style.grid_etapa2}>
-            <div className="flex_c gap-4">
+            <div className="flex_c gap-2">
               <Input
                 label="Nome do Serviço"
                 placeholder="Serviço de..."
@@ -721,7 +786,7 @@ function FormularioAgendamento({
               />
             </div>
 
-            <div className="flex_c gap-4">
+            <div className="flex_c gap-2">
               <div className={style.grid_etapa2_1}>
                 <Input
                   label="CEP"
@@ -853,7 +918,6 @@ function FormularioAgendamento({
               type="button"
               onClick={pularEtapa}
               disabled={fase}
-              className={`${style.pularEtapa} ${fase ? style.btnOff : ""}`}
             >
               Pular etapa
             </button>
@@ -931,13 +995,15 @@ function FormularioAgendamento({
               <Calendario
                 compact
                 dataInicial={dataDia}
+                minDate={dataMinima}
+                desabilitarFinaisDeSemana
                 onSelectDate={(novaData) => {
                   setDataDia(novaData);
                   limparErroCampo("dataAgendamento");
                 }}
               />
               {errosCampos.dataAgendamento && (
-                <span className="input_mensagem">
+                <span className="input_mensagem" role="alert">
                   {errosCampos.dataAgendamento}
                 </span>
               )}
@@ -945,6 +1011,19 @@ function FormularioAgendamento({
           </div>
 
           <div className="flex_c">
+            <Input
+              label="Horário"
+              type="time"
+              min="08:00"
+              max="17:59"
+              step={1800}
+              value={horaSelecionada}
+              onChange={(e) => {
+                setHoraSelecionada(e.target.value);
+                limparErroCampo("dataAgendamento");
+              }}
+              required
+            />
             <div className={`scroll ${style.sugestoesScroll}`}>
               <div className={style.sugestoesLista}>
                 {!enderecoParaSugestao ? (
@@ -965,29 +1044,13 @@ function FormularioAgendamento({
                       nomeEquipe={sugestao.nomeEquipe}
                       motivoProximidade={sugestao.motivoProximidade}
                       distanciaKm={sugestao.distanciaKm}
-                      ativo={
-                        String(sugestao.equipeID) === equipeIdSelecionada &&
-                        sugestao.dataHoraSugerida === dataSelecionada
-                      }
+                      ativo={sugestaoSelecionada(sugestao)}
                       onClick={() => aplicarSugestao(sugestao)}
                     />
                   ))
                 )}
               </div>
             </div>
-            <Input
-              label="Horário"
-              type="time"
-              min="08:00"
-              max="17:00"
-              step={1800}
-              value={horaSelecionada}
-              onChange={(e) => {
-                setHoraSelecionada(e.target.value);
-                limparErroCampo("dataAgendamento");
-              }}
-              required
-            />
           </div>
         </div>
 

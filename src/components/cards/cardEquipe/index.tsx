@@ -1,20 +1,63 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import Icon from "@/utils/icon";
 import ImagemEquipe from "@/utils/imagemEquipe";
 import ImagemFuncionario from "@/utils/imagemFuncionario";
 import { Equipe } from "@/api/equipe";
+import {
+  Agendamento,
+  listarAgendamentosPorEquipe,
+} from "@/api/agendamento";
+import { obterLocalAtualEquipe } from "@/utils/localEquipe";
 import { resolverClasseStatusEquipe } from "@/utils/status";
 import style from "./card.module.css";
 
 interface CardEquipeProps {
   equipe: Equipe;
+  agendamentos?: Agendamento[];
 }
 
-export default function CardEquipe({ equipe }: CardEquipeProps) {
+export default function CardEquipe({ equipe, agendamentos }: CardEquipeProps) {
   const classeStatus = resolverClasseStatusEquipe(equipe);
   const funcionarios = equipe.funcionarios ?? [];
+  const [agendamentosCarregados, setAgendamentosCarregados] = useState<
+    Agendamento[]
+  >([]);
+
+  useEffect(() => {
+    if (agendamentos) return;
+
+    let cancelado = false;
+
+    listarAgendamentosPorEquipe(equipe.equipeID)
+      .then((lista) => {
+        if (cancelado) return;
+        setAgendamentosCarregados(Array.isArray(lista) ? lista : []);
+      })
+      .catch(() => {
+        if (cancelado) return;
+        setAgendamentosCarregados([]);
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [equipe.equipeID, agendamentos]);
+
+  const agendamentosEquipe = useMemo(
+    () =>
+      (agendamentos ?? agendamentosCarregados).filter(
+        (agendamento) => agendamento.equipe?.equipeID === equipe.equipeID,
+      ),
+    [agendamentos, agendamentosCarregados, equipe.equipeID],
+  );
+
+  const enderecoAtual = useMemo(
+    () => obterLocalAtualEquipe(equipe, agendamentosEquipe),
+    [equipe, agendamentosEquipe],
+  );
 
   return (
     <article className={`card between gap-4 ${classeStatus}`}>
@@ -46,7 +89,7 @@ export default function CardEquipe({ equipe }: CardEquipeProps) {
 
       <p className="center gap-1">
         <Icon name="local" size={20} />
-        {equipe.enderecoAtual?.trim() || "Endereço não informado"}
+        {enderecoAtual}
       </p>
 
       <div className={`flex_c gap-2 ${style.action} ${classeStatus}_bg`}>

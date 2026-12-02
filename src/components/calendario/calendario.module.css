@@ -10,6 +10,36 @@
   overflow: hidden;
 }
 
+.cabecalho {
+  width: 100%;
+}
+
+.tituloBloco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--size1);
+}
+
+.hojeBotao {
+  border: 1px solid var(--foreground);
+  border-radius: 999px;
+  background-color: transparent;
+  color: var(--foreground);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 1px 12px;
+  cursor: pointer;
+  transition:
+    background-color 0.1s ease-in-out,
+    color 0.1s ease-in-out;
+
+  &:hover {
+    background-color: var(--primary);
+    color: var(--white);
+  }
+}
+
 .botao {
   display: flex;
   align-items: center;
@@ -22,7 +52,8 @@
   border: none;
   transition:
     background 0.1s ease-in-out,
-    transform 0.1s ease-in-out;
+    transform 0.1s ease-in-out,
+    opacity 0.1s ease-in-out;
 
   &:hover {
     background-color: color-mix(
@@ -37,6 +68,12 @@
       var(--primary-surface),
       var(--surface)
     );
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+    pointer-events: none;
   }
 }
 
@@ -109,6 +146,7 @@
 }
 
 .dia {
+  position: relative;
   min-height: 72px;
   cursor: pointer;
   border: 1px solid color-mix(in srgb, var(--off) 50%, transparent 100%);
@@ -136,6 +174,10 @@
   cursor: default;
 }
 
+.indisponivel {
+  opacity: 0.45;
+}
+
 .vazio {
   background-color: color-mix(in srgb, var(--off) 50%, transparent 100%);
 }
@@ -145,12 +187,60 @@
   position: relative;
 }
 
+.marcadores {
+  position: absolute;
+  bottom: 5px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.marcador {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.comAgendamento h4 {
+  transform: translateY(-4px);
+}
+
+.hoje {
+  box-shadow: inset 0 0 0 2px var(--primary);
+
+  h4 {
+    font-weight: 800;
+  }
+}
+
 .selecionado {
   background-color: var(--primary);
   font-weight: 700;
   h4 {
     color: var(--white);
   }
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  font-size: 0.75rem;
+  color: var(--foreground);
+  opacity: 0.9;
+}
+
+.legendaItem {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .tituloCompacto {
@@ -177,6 +267,11 @@
   .dia h4 {
     font-size: 0.9rem;
   }
+
+  .hojeBotao {
+    font-size: 0.65rem;
+    padding: 1px 10px;
+  }
 }
 
 .compact {
@@ -198,5 +293,18 @@
 
   .dia h4 {
     font-size: 0.9rem;
+  }
+
+  .comAgendamento h4 {
+    transform: translateY(-2px);
+  }
+
+  .marcadores {
+    bottom: 3px;
+  }
+
+  .marcador {
+    width: 5px;
+    height: 5px;
   }
 }

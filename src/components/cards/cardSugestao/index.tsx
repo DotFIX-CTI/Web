@@ -32,7 +32,7 @@ export default function CardSugestao({
       } ${ativo ? "ring-2 ring-[var(--primary)] shadow-md" : ""}`}
     >
       {(data || hora) && (
-        <div className="center between">
+        <div className="center between gap-2">
           {data && <h5>{data}</h5>}
           {hora && <h5>{hora}</h5>}
         </div>

@@ -8,20 +8,29 @@ import Pesquisa from "@/components/pesquisa";
 import Select from "@/components/select";
 import Calendario from "@/components/calendario";
 import CardReagendamento from "@/components/cards/cardReagendamento";
-import { useState, useMemo } from "react";
+import CardSugestao from "@/components/cards/cardSugestao";
+import { useEffect, useMemo, useState } from "react";
 import { useEquipes } from "@/hooks/useEquipes";
 import { useReagendamentos } from "@/hooks/useReagendamentos";
 import { toastSucesso, toastErro } from "@/utils/toast";
 import {
+  ehMesmoDia,
   formatarDataLocal,
   formatarDataEHora,
   formatarHoraData,
+  inicioDoDia,
   montarDataHoraLocal,
 } from "@/utils/formatarData";
 import { obterDadosAgendamento } from "@/utils/agendamento";
 import { obterUrlImagem } from "@/api/funcionario";
 import { obterUrlImagemEquipe } from "@/api/equipe";
-import { Agendamento } from "@/api/agendamento";
+import {
+  Agendamento,
+  CardSugestaoDto,
+  SugestaoRequestDto,
+  sugerir,
+} from "@/api/agendamento";
+import { DomainException } from "@/api/domainException";
 
 interface ReagendamentoContentProps {
   idInicial?: number;
@@ -34,6 +43,13 @@ interface SelecaoReagendamento {
   hora: string;
 }
 
+interface EstadoSugestoes {
+  origem: number | null;
+  lista: CardSugestaoDto[];
+  erro: string | null;
+  carregado: boolean;
+}
+
 function criarSelecao(
   agendamento: Agendamento | null | undefined,
 ): SelecaoReagendamento {
@@ -43,13 +59,14 @@ function criarSelecao(
 
   const data = formatarDataLocal(agendamento.dataAgendamento);
   const dataValida = !Number.isNaN(data.getTime());
+  const hoje = inicioDoDia(new Date());
+  const dataSelecionavel = dataValida && data.getTime() >= hoje.getTime();
 
   return {
     origem: agendamento.agendamentoID,
-    equipeID: agendamento.equipe
-      ? String(agendamento.equipe.equipeID)
-      : "",
-    data: dataValida
+    equipeID: agendamento.equipe ? String(agendamento.equipe.equipeID) : "",
+    // Datas passadas não são pré-selecionadas: o calendário abre no mês atual.
+    data: dataSelecionavel
       ? new Date(data.getFullYear(), data.getMonth(), data.getDate())
       : null,
     hora: dataValida ? formatarHoraData(data) : "09:00",
@@ -71,6 +88,8 @@ export default function ReagendamentoContent({
   );
   const [termoPesquisa, setTermoPesquisa] = useState("");
   const [salvando, setSalvando] = useState(false);
+
+  const dataMinima = useMemo(() => inicioDoDia(new Date()), []);
 
   const reagendamentosFiltrados = useMemo(() => {
     const termo = termoPesquisa.toLowerCase();
@@ -128,6 +147,135 @@ export default function ReagendamentoContent({
       })),
     [equipes],
   );
+
+  const enderecoSugestao = useMemo<SugestaoRequestDto | null>(() => {
+    if (!agendamentoAtivo) return null;
+
+    const cep = (agendamentoAtivo.cep ?? "").replace(/\D/g, "");
+    const logradouro = (agendamentoAtivo.logradouro ?? "").trim();
+    const bairro = (agendamentoAtivo.bairro ?? "").trim();
+    const cidade = (agendamentoAtivo.cidade ?? "").trim();
+    const estado = (agendamentoAtivo.estado ?? "").trim();
+    const numero = (agendamentoAtivo.numero ?? "").trim();
+
+    if (cep.length !== 8 || !logradouro || !cidade || !estado) return null;
+
+    return {
+      cep,
+      logradouro,
+      bairro,
+      cidade,
+      estado,
+      ...(numero ? { numero } : {}),
+    };
+  }, [agendamentoAtivo]);
+
+  const [estadoSugestoes, setEstadoSugestoes] = useState<EstadoSugestoes>({
+    origem: null,
+    lista: [],
+    erro: null,
+    carregado: false,
+  });
+
+  if (estadoSugestoes.origem !== origemAtiva) {
+    setEstadoSugestoes({
+      origem: origemAtiva,
+      lista: [],
+      erro: null,
+      carregado: false,
+    });
+  }
+
+  useEffect(() => {
+    if (!enderecoSugestao) return;
+
+    let cancelado = false;
+
+    sugerir(enderecoSugestao)
+      .then((resultado) => {
+        if (cancelado) return;
+
+        const agora = Date.now();
+        const lista = (
+          Array.isArray(resultado.sugestoes) ? resultado.sugestoes : []
+        ).filter((item) => {
+          const data = formatarDataLocal(item.dataHoraSugerida);
+          return !Number.isNaN(data.getTime()) && data.getTime() > agora;
+        });
+
+        setEstadoSugestoes({
+          origem: origemAtiva,
+          lista,
+          erro: null,
+          carregado: true,
+        });
+      })
+      .catch((error: unknown) => {
+        if (cancelado) return;
+
+        setEstadoSugestoes({
+          origem: origemAtiva,
+          lista: [],
+          erro: DomainException(
+            error,
+            "Não foi possível sugerir horários para este endereço.",
+          ),
+          carregado: true,
+        });
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [enderecoSugestao, origemAtiva]);
+
+  const sugestoesHorario = useMemo(() => {
+    if (estadoSugestoes.lista.length === 0) return [];
+
+    const equipeSelecionada = Number(selecao.equipeID);
+    const daEquipe = estadoSugestoes.lista.filter(
+      (sugestao) => sugestao.equipeID === equipeSelecionada,
+    );
+    const base = daEquipe.length > 0 ? daEquipe : estadoSugestoes.lista;
+
+    return [...base]
+      .sort(
+        (a, b) =>
+          formatarDataLocal(a.dataHoraSugerida).getTime() -
+          formatarDataLocal(b.dataHoraSugerida).getTime(),
+      )
+      .slice(0, 3);
+  }, [estadoSugestoes.lista, selecao.equipeID]);
+
+  const sugerindoOutraEquipe =
+    sugestoesHorario.length > 0 &&
+    sugestoesHorario.every(
+      (sugestao) => String(sugestao.equipeID) !== selecao.equipeID,
+    );
+
+  const sugestaoEstaAtiva = (sugestao: CardSugestaoDto): boolean => {
+    if (!selecao.data) return false;
+    if (String(sugestao.equipeID) !== selecao.equipeID) return false;
+
+    const data = formatarDataLocal(sugestao.dataHoraSugerida);
+    if (Number.isNaN(data.getTime())) return false;
+
+    return (
+      ehMesmoDia(data, selecao.data) && formatarHoraData(data) === selecao.hora
+    );
+  };
+
+  const aplicarSugestaoHorario = (sugestao: CardSugestaoDto) => {
+    const data = formatarDataLocal(sugestao.dataHoraSugerida);
+    if (Number.isNaN(data.getTime())) return;
+
+    setSelecao((prev) => ({
+      ...prev,
+      equipeID: String(sugestao.equipeID),
+      data: new Date(data.getFullYear(), data.getMonth(), data.getDate()),
+      hora: formatarHoraData(data),
+    }));
+  };
 
   const handleValidar = async () => {
     if (!agendamentoAtivo) return;
@@ -207,127 +355,187 @@ export default function ReagendamentoContent({
 
   return (
     <Main responsive>
-      <section className="grid gap-12 max_width max_height">
+      <section className="grid2 gap-12 max_width max_height">
         {agendamentoAtivo && dadosAtivos ? (
-          <article className={`card between gap-6 ${classeStatus}`}>
-            <div className="flex_c gap-1">
-              <h1 className="upper">{agendamentoAtivo.nomeServico}</h1>
-              {dadosAtivos.dataAgendamento && (
-                <h4>{formatarDataEHora(dadosAtivos.dataAgendamento)}</h4>
-              )}
-              <p>
-                {agendamentoAtivo.descricao ||
-                  "Nenhuma descrição detalhada informada."}
-              </p>
-              {agendamentoAtivo.justificativaReagendamento && (
-                <div className="flex_c gap-1">
-                  <h4>Justificativa do reagendamento</h4>
-                  <p>{agendamentoAtivo.justificativaReagendamento}</p>
-                </div>
-              )}
-            </div>
-
-            <div className="flex_c gap-1">
-              <h4>Cliente & Contato</h4>
-              <p>
-                <strong>{agendamentoAtivo.nomeCliente}</strong>
-                {agendamentoAtivo.telefoneCliente &&
-                  ` • ${agendamentoAtivo.telefoneCliente}`}
-                {agendamentoAtivo.emailCliente &&
-                  ` • ${agendamentoAtivo.emailCliente}`}
-              </p>
-            </div>
-
-            <div className="flex_c gap-4">
-              <h3>
-                {equipeAtiva?.nomeEquipe || dadosAtivos.equipeExibida}
-              </h3>
-
+          <article
+            className={`card grid grid-cols-1 lg:grid-cols-2 gap-8 ${classeStatus}`}
+          >
+            {/* Coluna Esquerda: Informações do agendamento, cliente e sugestões */}
+            <div className="flex_c between gap-6">
               <div className="flex_c gap-4">
-                <Select
-                  label="Equipe"
-                  placeholder="Selecione a equipe"
-                  options={opcoesEquipes}
-                  value={selecao.equipeID}
-                  onChange={(valor: string) =>
-                    setSelecao((prev) => ({ ...prev, equipeID: valor }))
-                  }
-                  required
-                />
+                <div className="flex_c gap-1">
+                  <h1 className="upper">{agendamentoAtivo.nomeServico}</h1>
+                  {dadosAtivos.dataAgendamento && (
+                    <h4>{formatarDataEHora(dadosAtivos.dataAgendamento)}</h4>
+                  )}
+                  <p>
+                    {agendamentoAtivo.descricao ||
+                      "Nenhuma descrição detalhada informada."}
+                  </p>
+                </div>
+
+                {agendamentoAtivo.justificativaReagendamento && (
+                  <div className="flex_c gap-1">
+                    <h4>Justificativa do reagendamento</h4>
+                    <p>{agendamentoAtivo.justificativaReagendamento}</p>
+                  </div>
+                )}
+
+                <div className="flex_c gap-1">
+                  <h4>Cliente & Contato</h4>
+                  <p>
+                    <strong>{agendamentoAtivo.nomeCliente}</strong>
+                    {agendamentoAtivo.telefoneCliente &&
+                      ` • ${agendamentoAtivo.telefoneCliente}`}
+                    {agendamentoAtivo.emailCliente &&
+                      ` • ${agendamentoAtivo.emailCliente}`}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex_c gap-3">
+                <div className="flex_c gap-3">
+                  <div className="flex_c gap-2">
+                    <div className="flex between gap-2">
+                      <h4>Sugestão de horário</h4>
+                      {equipeAtiva && <h5>{equipeAtiva.nomeEquipe}</h5>}
+                    </div>
+
+                    {!enderecoSugestao ? (
+                      <p>
+                        Endereço incompleto para gerar sugestões de horário.
+                      </p>
+                    ) : estadoSugestoes.erro ? (
+                      <p>{estadoSugestoes.erro}</p>
+                    ) : !estadoSugestoes.carregado ? (
+                      <p>Buscando horários disponíveis...</p>
+                    ) : sugestoesHorario.length === 0 ? (
+                      <p>
+                        Nenhum horário disponível encontrado para este endereço.
+                      </p>
+                    ) : (
+                      <>
+                        {sugerindoOutraEquipe && (
+                          <p>
+                            Sem horários para a equipe selecionada. Sugestões de
+                            equipes próximas:
+                          </p>
+                        )}
+                        <div className="grid gap-2">
+                          {sugestoesHorario.map((sugestao) => (
+                            <CardSugestao
+                              key={`${sugestao.equipeID}-${sugestao.dataHoraSugerida}`}
+                              dataHoraSugerida={sugestao.dataHoraSugerida}
+                              nomeEquipe={sugestao.nomeEquipe}
+                              motivoProximidade={sugestao.motivoProximidade}
+                              distanciaKm={sugestao.distanciaKm}
+                              ativo={sugestaoEstaAtiva(sugestao)}
+                              onClick={() => aplicarSugestaoHorario(sugestao)}
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Coluna Direita: Inputs de reagendamento, calendário, equipe e ação */}
+            <div className="flex_c between gap-6">
+              <div className="flex_c gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <Select
+                    label="Equipe"
+                    placeholder="Selecione a equipe"
+                    options={opcoesEquipes}
+                    value={selecao.equipeID}
+                    onChange={(valor: string) =>
+                      setSelecao((prev) => ({ ...prev, equipeID: valor }))
+                    }
+                    required
+                  />
+
+                  <Input
+                    label="Horário"
+                    type="time"
+                    min="08:00"
+                    max="17:59"
+                    step={1800}
+                    value={selecao.hora}
+                    onChange={(e) =>
+                      setSelecao((prev) => ({ ...prev, hora: e.target.value }))
+                    }
+                    required
+                  />
+                </div>
 
                 <Calendario
                   compact
                   dataInicial={selecao.data}
+                  minDate={dataMinima}
+                  desabilitarFinaisDeSemana
                   onSelectDate={(novaData) =>
                     setSelecao((prev) => ({ ...prev, data: novaData }))
                   }
                 />
 
-                <Input
-                  label="Horário"
-                  type="time"
-                  min="08:00"
-                  max="17:00"
-                  step={1800}
-                  value={selecao.hora}
-                  onChange={(e) =>
-                    setSelecao((prev) => ({ ...prev, hora: e.target.value }))
-                  }
-                  required
-                />
-              </div>
+                <h3>{equipeAtiva?.nomeEquipe || dadosAtivos.equipeExibida}</h3>
 
-              <div className="flex_c gap-4">
-                {equipeAtiva?.funcionarios &&
-                equipeAtiva.funcionarios.length > 0 ? (
-                  equipeAtiva.funcionarios.map((funcionario) => (
-                    <div key={funcionario.funcionarioID} className="flex gap-2">
+                <div className="flex_c gap-3">
+                  {equipeAtiva?.funcionarios &&
+                  equipeAtiva.funcionarios.length > 0 ? (
+                    equipeAtiva.funcionarios.map((funcionario) => (
+                      <div
+                        key={funcionario.funcionarioID}
+                        className="flex gap-2"
+                      >
+                        <Image
+                          src={
+                            obterUrlImagem(
+                              funcionario.imgUrl,
+                              funcionario.funcionarioID,
+                            ) || "/img/user.png"
+                          }
+                          width={40}
+                          height={40}
+                          alt={`Foto de ${funcionario.nome}`}
+                          className="user"
+                          unoptimized
+                        />
+                        <div>
+                          <h5>{funcionario.nome}</h5>
+                          <p>{funcionario.email}</p>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="flex gap-2">
                       <Image
-                        src={
-                          obterUrlImagem(
-                            funcionario.imgUrl,
-                            funcionario.funcionarioID,
-                          ) || "/img/user.png"
-                        }
+                        src="/img/user.png"
                         width={40}
                         height={40}
-                        alt={`Foto de ${funcionario.nome}`}
+                        alt="Foto de funcionário"
                         className="user"
-                        unoptimized
                       />
                       <div>
-                        <h5>{funcionario.nome}</h5>
-                        <p>{funcionario.email}</p>
+                        <h5>Funcionários não vinculados</h5>
+                        <p>Equipe em alocação</p>
                       </div>
                     </div>
-                  ))
-                ) : (
-                  <div className="flex gap-2">
-                    <Image
-                      src="/img/user.png"
-                      width={40}
-                      height={40}
-                      alt="Foto de funcionário"
-                      className="user"
-                    />
-                    <div>
-                      <h5>Funcionários não vinculados</h5>
-                      <p>Equipe em alocação</p>
-                    </div>
-                  </div>
-                )}
-
-                <Button
-                  icon="save"
-                  variant="attention"
-                  onClick={handleValidar}
-                  loading={salvando}
-                  disabled={salvando}
-                >
-                  Validar Reagendamento
-                </Button>
+                  )}
+                </div>
               </div>
             </div>
+            <Button
+              icon="save"
+              variant="attention"
+              onClick={handleValidar}
+              loading={salvando}
+              disabled={salvando}
+            >
+              Validar Reagendamento
+            </Button>
           </article>
         ) : (
           <article className="card center_c gap-4">

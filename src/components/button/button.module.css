@@ -11,8 +11,15 @@
   border-radius: var(--size1);
   cursor: pointer;
   transition: opacity 0.15s ease-in-out;
-  &:hover {
+
+  &:hover:not(:disabled) {
     opacity: 0.85;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
   }
 }
 

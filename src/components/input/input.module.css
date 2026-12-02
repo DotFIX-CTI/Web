@@ -35,8 +35,8 @@
 .textarea {
   padding: 8px 8px 4px;
   height: 200px;
-  min-height: 200px;
-  max-height: 200px;
+  min-height: 225px;
+  max-height: 225px;
 }
 
 .input input,
@@ -81,13 +81,17 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--size2);
   font-size: 0.75rem;
 }
 
+.footer :global(.input_mensagem) {
+  flex: 1;
+  min-width: 0;
+}
+
 .counter {
-  position: absolute;
-  bottom: -12px;
-  right: 4px;
+  margin-left: auto;
   font-size: 0.75rem;
   white-space: nowrap;
 }

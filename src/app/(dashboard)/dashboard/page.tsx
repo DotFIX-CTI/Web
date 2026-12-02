@@ -6,7 +6,7 @@ import Pesquisa from "@/components/pesquisa";
 import Calendario from "@/components/calendario";
 import CardProximoAgendamento from "@/components/cards/cardProximoAgendamento";
 import { useState, useMemo } from "react";
-import { formatarDataLocal } from "@/utils/formatarData";
+import { formatarDataCompleta, formatarDataLocal } from "@/utils/formatarData";
 import { useAgendamentos } from "@/hooks/useAgendamentos";
 import { obterDadosAgendamento } from "@/utils/agendamento";
 import { OPCOES_STATUS_AGENDAMENTO } from "@/utils/status";
@@ -29,18 +29,26 @@ export default function Dashboard() {
         if (!item) return [];
 
         const dados = obterDadosAgendamento(item);
-        return [{ item, dados, data: formatarDataLocal(dados.dataAgendamento) }];
+        return [
+          { item, dados, data: formatarDataLocal(dados.dataAgendamento) },
+        ];
       })
       .filter(({ item, dados, data }) => {
         if (Number.isNaN(data.getTime())) return false;
 
-        if (statusSelecionado !== "TODOS" && dados.classeStatus !== filtroStatus) {
+        if (
+          statusSelecionado !== "TODOS" &&
+          dados.classeStatus !== filtroStatus
+        ) {
           return false;
         }
 
         if (termo) {
-          const corresponde = [item.nomeCliente, item.nomeServico, dados.equipeExibida]
-            .some((valor) => valor?.toLowerCase().includes(termo));
+          const corresponde = [
+            item.nomeCliente,
+            item.nomeServico,
+            dados.equipeExibida,
+          ].some((valor) => valor?.toLowerCase().includes(termo));
           if (!corresponde) return false;
         }
 
@@ -123,6 +131,7 @@ export default function Dashboard() {
         <div className="flex_c between gap-4 self-center">
           <Calendario
             agendamentos={Array.isArray(agendamentos) ? agendamentos : []}
+            dataInicial={dataSelecionada}
             onSelectDate={setDataSelecionada}
           />
 
@@ -137,12 +146,25 @@ export default function Dashboard() {
         </div>
 
         <article className="card_scroll gap-2 max_height">
-          <div className="flex_c">
-            <h2>
-              {dataSelecionada
-                ? `Agendamentos de ${dataSelecionada.toLocaleDateString("pt-BR")}`
-                : "Próximos Agendamentos..."}
-            </h2>
+          <div className="flex_c gap-2">
+            <div className="flex between items-center gap-2 flex-wrap">
+              <h2>
+                {dataSelecionada
+                  ? `Agendamentos de ${formatarDataCompleta(dataSelecionada)}`
+                  : "Próximos Agendamentos..."}
+                {!carregando && !erro && (
+                  <small> ({proximosAgendamentos.length})</small>
+                )}
+              </h2>
+              <Button
+                icon="delete"
+                variant="secondary"
+                onClick={limparFiltros}
+                disabled={!temFiltroAtivo}
+              >
+                Limpar filtros
+              </Button>
+            </div>
             <hr />
           </div>
           <Pesquisa

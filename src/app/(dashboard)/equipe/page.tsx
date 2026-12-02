@@ -5,6 +5,7 @@ import Button from "@/components/button";
 import Pesquisa from "@/components/pesquisa";
 import CardEquipe from "@/components/cards/cardEquipe";
 import { useEquipes } from "@/hooks/useEquipes";
+import { useAgendamentos } from "@/hooks/useAgendamentos";
 import { useRef, useState, useMemo } from "react";
 import { normalizarTexto } from "@/utils/formatarTexto";
 import { OPCOES_STATUS_EQUIPE } from "@/utils/status";
@@ -12,6 +13,7 @@ import style from "./equipe.module.css";
 
 export default function Equipes() {
   const { carregando, equipes = [] } = useEquipes();
+  const { agendamentos } = useAgendamentos();
   const [termoPesquisa, setTermoPesquisa] = useState("");
   const [statusSelecionado, setStatusSelecionado] = useState<string>("TODOS");
 
@@ -93,7 +95,11 @@ export default function Equipes() {
             <p className="p-4">Nenhuma equipe encontrada.</p>
           ) : (
             equipesFiltradas.map((item) => (
-              <CardEquipe key={item.equipeID} equipe={item} />
+              <CardEquipe
+                key={item.equipeID}
+                equipe={item}
+                agendamentos={agendamentos}
+              />
             ))
           )}
         </aside>

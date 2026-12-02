@@ -1,11 +1,15 @@
 "use client";
 
 import Icon from "@/utils/icon";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Agendamento } from "@/api/agendamento";
-import { formatarDataLocal } from "@/utils/formatarData";
-import { obterDadosAgendamento } from "@/utils/agendamento";
-import { resolverClasseStatusAgendamento } from "@/utils/status";
+import {
+  chaveDia,
+  ehMesmoDia,
+  formatarDataLocal,
+  inicioDoDia,
+} from "@/utils/formatarData";
+import { ClasseStatus, resolverClasseStatusAgendamento } from "@/utils/status";
 import {
   obterDiasDoMesPorSemana,
   Semana,
@@ -13,13 +17,41 @@ import {
 } from "@/utils/calendario";
 import style from "./calendario.module.css";
 
-const corPorStatus: Record<string, string> = {
+const COR_POR_STATUS: Record<ClasseStatus, string> = {
   concluido: "var(--success)",
-  default: "var(--success)",
+  confirmado: "var(--success)",
   pendente: "var(--warning)",
   atrasado: "var(--error)",
   cancelado: "var(--cancel)",
 };
+
+const PRIORIDADE_STATUS: Record<ClasseStatus, number> = {
+  atrasado: 0,
+  pendente: 1,
+  confirmado: 1,
+  concluido: 2,
+  cancelado: 3,
+};
+
+const ROTULO_STATUS: Record<ClasseStatus, string> = {
+  concluido: "Concluído",
+  confirmado: "Confirmado",
+  pendente: "Pendente",
+  atrasado: "Atrasado",
+  cancelado: "Cancelado",
+};
+
+const ORDEM_STATUS: ClasseStatus[] = [
+  "concluido",
+  "pendente",
+  "atrasado",
+  "cancelado",
+];
+
+interface ResumoDia {
+  total: number;
+  statuses: ClasseStatus[];
+}
 
 interface CalendarioProps {
   compact?: boolean;
@@ -27,6 +59,30 @@ interface CalendarioProps {
   agendamentos?: Agendamento[];
   dataInicial?: Date | null;
   onSelectDate?: (data: Date | null) => void;
+  /** Dias anteriores a esta data ficam desabilitados. */
+  minDate?: Date | null;
+  /** Bloqueia sábados e domingos (expediente comercial). */
+  desabilitarFinaisDeSemana?: boolean;
+  /** Força a legenda de cores (padrão: visível fora do modo compacto). */
+  mostrarLegenda?: boolean;
+}
+
+function normalizarSelecao(data?: Date | null): Date | null {
+  if (!data || Number.isNaN(data.getTime())) return null;
+  return inicioDoDia(data);
+}
+
+function primeiroDiaDoMes(data: Date): Date {
+  return new Date(data.getFullYear(), data.getMonth(), 1);
+}
+
+function rotuloData(data: Date): string {
+  return data.toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 }
 
 export default function Calendario({
@@ -35,111 +91,143 @@ export default function Calendario({
   agendamentos = [],
   dataInicial = null,
   onSelectDate,
+  minDate = null,
+  desabilitarFinaisDeSemana = false,
+  mostrarLegenda,
 }: CalendarioProps) {
-  const [dataAtual, setDataAtual] = useState(() => {
-    const base =
-      dataInicial && !Number.isNaN(dataInicial.getTime())
-        ? dataInicial
-        : new Date();
-    return new Date(base.getFullYear(), base.getMonth(), 1);
-  });
+  const selecaoProp = normalizarSelecao(dataInicial);
+  const chaveSelecao = selecaoProp ? chaveDia(selecaoProp) : "";
 
-  const [diaSelecionado, setDiaSelecionado] = useState<number | null>(() => {
-    if (!dataInicial || Number.isNaN(dataInicial.getTime())) return null;
-    return dataInicial.getDate();
-  });
+  const [selecao, setSelecao] = useState<Date | null>(() => selecaoProp);
+  const [dataAtual, setDataAtual] = useState<Date>(() =>
+    primeiroDiaDoMes(selecaoProp ?? new Date()),
+  );
+  const [ultimaChaveSelecao, setUltimaChaveSelecao] = useState(chaveSelecao);
 
-  const chaveDataInicial = dataInicial ? dataInicial.getTime() : null;
-  const [chaveAnterior, setChaveAnterior] = useState(chaveDataInicial);
-
-  if (chaveAnterior !== chaveDataInicial) {
-    setChaveAnterior(chaveDataInicial);
-
-    if (dataInicial && !Number.isNaN(dataInicial.getTime())) {
-      setDataAtual(
-        new Date(dataInicial.getFullYear(), dataInicial.getMonth(), 1),
-      );
-      setDiaSelecionado(dataInicial.getDate());
-    }
+  // Sincroniza a seleção externa durante a renderização (padrão React
+  // para estado derivado de props), sem efeitos e sem render extra.
+  if (ultimaChaveSelecao !== chaveSelecao) {
+    setUltimaChaveSelecao(chaveSelecao);
+    setSelecao(selecaoProp);
+    if (selecaoProp) setDataAtual(primeiroDiaDoMes(selecaoProp));
   }
 
   const ano = dataAtual.getFullYear();
   const mes = dataAtual.getMonth();
 
+  const limiteInferior =
+    minDate && !Number.isNaN(minDate.getTime()) ? inicioDoDia(minDate) : null;
+
+  const hoje = new Date();
   const diasDoMes = obterDiasDoMesPorSemana(ano, mes);
 
-  const corPorDia = new Map<number, string>();
+  const resumoPorDia = useMemo(() => {
+    const mapa = new Map<string, ResumoDia>();
 
-  agendamentos.forEach((ag) => {
-    const chaveStatus = resolverClasseStatusAgendamento(ag);
+    for (const agendamento of agendamentos) {
+      if (!agendamento) continue;
 
-    if (chaveStatus === "cancelado") return;
+      const data = formatarDataLocal(agendamento.dataAgendamento ?? "");
+      if (Number.isNaN(data.getTime())) continue;
 
-    const { dataAgendamento } = obterDadosAgendamento(ag);
-    const dataAg = formatarDataLocal(dataAgendamento);
+      const chave = chaveDia(data);
+      const status = resolverClasseStatusAgendamento(agendamento);
+      const resumo = mapa.get(chave);
 
-    if (
-      !Number.isNaN(dataAg.getTime()) &&
-      dataAg.getFullYear() === ano &&
-      dataAg.getMonth() === mes
-    ) {
-      const variavelCor = corPorStatus[chaveStatus] ?? "var(--success)";
-      corPorDia.set(dataAg.getDate(), variavelCor);
+      if (resumo) {
+        resumo.total += 1;
+        if (!resumo.statuses.includes(status)) resumo.statuses.push(status);
+      } else {
+        mapa.set(chave, { total: 1, statuses: [status] });
+      }
     }
-  });
 
-  const nomeMesBruto = dataAtual.toLocaleDateString("pt-BR", { month: "long" });
+    for (const resumo of mapa.values()) {
+      resumo.statuses.sort(
+        (a, b) => PRIORIDADE_STATUS[a] - PRIORIDADE_STATUS[b],
+      );
+    }
+
+    return mapa;
+  }, [agendamentos]);
+
+  const nomeMesBruto = dataAtual.toLocaleDateString("pt-BR", {
+    month: "long",
+  });
   const nomeMes = nomeMesBruto.charAt(0).toUpperCase() + nomeMesBruto.slice(1);
 
-  const avancarMes = () => {
-    setDiaSelecionado(null);
-    setDataAtual(new Date(ano, mes + 1, 1));
-    onSelectDate?.(null);
+  const mesDoLimite = limiteInferior ? primeiroDiaDoMes(limiteInferior) : null;
+  const voltarDesabilitado = Boolean(
+    mesDoLimite && new Date(ano, mes, 1) <= mesDoLimite,
+  );
+
+  const mudarMes = (delta: number) => {
+    setDataAtual((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
   };
 
-  const voltarMes = () => {
-    setDiaSelecionado(null);
-    setDataAtual(new Date(ano, mes - 1, 1));
-    onSelectDate?.(null);
+  const irParaHoje = () => {
+    const hojeNormalizado = inicioDoDia(new Date());
+    setDataAtual(primeiroDiaDoMes(hojeNormalizado));
+
+    const fimDeSemana = hojeNormalizado.getDay() === 0 || hojeNormalizado.getDay() === 6;
+    const antesDoLimite = limiteInferior
+      ? hojeNormalizado.getTime() < limiteInferior.getTime()
+      : false;
+
+    if (antesDoLimite || (desabilitarFinaisDeSemana && fimDeSemana)) return;
+
+    setSelecao(hojeNormalizado);
+    onSelectDate?.(hojeNormalizado);
   };
 
-  const handleCliqueDia = (dia: number) => {
-    if (diaSelecionado === dia) {
-      setDiaSelecionado(null);
+  const handleCliqueDia = (data: Date) => {
+    if (selecao && ehMesmoDia(data, selecao)) {
+      setSelecao(null);
       onSelectDate?.(null);
       return;
     }
 
-    setDiaSelecionado(dia);
-    onSelectDate?.(new Date(ano, mes, dia));
+    setSelecao(data);
+    onSelectDate?.(data);
   };
 
   const tamanhoIcone = compact ? 24 : 48;
+  const exibirLegenda = mostrarLegenda ?? !compact;
 
   return (
     <div
       className={`${className} center_c ${
-        compact ? `gap-4 ${style.compact}` : "gap-12"
+        compact ? `gap-4 ${style.compact}` : "gap-4"
       }`}
     >
-      <div className="center between" style={{ width: "100%" }}>
+      <div className={`center between ${style.cabecalho}`}>
         <button
           type="button"
-          onClick={voltarMes}
+          onClick={() => mudarMes(-1)}
           className={`${style.botao} ${style.left}`}
+          disabled={voltarDesabilitado}
+          aria-label="Mês anterior"
         >
           <Icon name="left" size={tamanhoIcone} />
         </button>
-        <div className="flex" style={{ alignItems: "baseline" }}>
-          <h1 className={compact ? style.tituloCompacto : "big_txt"}>
-            {nomeMes}
-          </h1>
-          <h3 className={`self-end ${compact ? "" : style.ano}`}>,{ano}</h3>
+
+        <div className={style.tituloBloco}>
+          <div className="flex" style={{ alignItems: "baseline" }}>
+            <h1 className={compact ? style.tituloCompacto : "big_txt"}>
+              {nomeMes}
+            </h1>
+            <h3 className={`self-end ${compact ? "" : style.ano}`}>, {ano}</h3>
+          </div>
+          <button type="button" className={style.hojeBotao} onClick={irParaHoje}>
+            Hoje
+          </button>
         </div>
+
         <button
           type="button"
-          onClick={avancarMes}
+          onClick={() => mudarMes(1)}
           className={`${style.botao} ${style.right}`}
+          aria-label="Próximo mês"
         >
           <Icon name="right" size={tamanhoIcone} />
         </button>
@@ -154,50 +242,86 @@ export default function Calendario({
             <div className={style.semana} key={key}>
               <h2>{compact ? value.charAt(0) : value}</h2>
               <div className={style.dias}>
-                {diasDaColuna.map((item, cardIndex) => {
-                  const corEvento =
-                    !item.vazio && item.mesAtual
-                      ? corPorDia.get(item.dia)
-                      : undefined;
+                {diasDaColuna.map((item) => {
+                  const data = item.data;
+                  const resumo = data ? resumoPorDia.get(chaveDia(data)) : undefined;
+                  const statuses = resumo?.statuses ?? [];
 
-                  const estaSelecionado =
-                    !item.vazio && item.mesAtual && diaSelecionado === item.dia;
+                  const estaSelecionado = Boolean(
+                    data && selecao && ehMesmoDia(data, selecao),
+                  );
+                  const ehHoje = Boolean(data && ehMesmoDia(data, hoje));
+                  const antesDoLimite = Boolean(
+                    data &&
+                      limiteInferior &&
+                      data.getTime() < limiteInferior.getTime() &&
+                      !estaSelecionado,
+                  );
+                  const fimDeSemana = Boolean(
+                    data &&
+                      desabilitarFinaisDeSemana &&
+                      (data.getDay() === 0 || data.getDay() === 6) &&
+                      !estaSelecionado,
+                  );
+                  const desabilitado =
+                    !data || !item.mesAtual || antesDoLimite || fimDeSemana;
+
+                  const corPrincipal =
+                    item.mesAtual && statuses.length > 0
+                      ? COR_POR_STATUS[statuses[0]]
+                      : null;
+
+                  const titulo = data ? rotuloData(data) : "";
+                  const tituloCompleto = resumo
+                    ? `${titulo} • ${resumo.total} agendamento(s)`
+                    : titulo;
 
                   return (
                     <button
                       type="button"
-                      className={`${style.dia} ${
-                        item.vazio ? style.vazio : ""
-                      } ${corEvento ? style.comAgendamento : ""} ${
-                        estaSelecionado ? style.selecionado : ""
-                      }`}
-                      key={cardIndex}
-                      disabled={item.vazio || !item.mesAtual}
-                      onClick={() =>
-                        !item.vazio &&
-                        item.mesAtual &&
-                        handleCliqueDia(item.dia)
-                      }
+                      className={[
+                        style.dia,
+                        !item.mesAtual ? style.outroMes : "",
+                        corPrincipal ? style.comAgendamento : "",
+                        estaSelecionado ? style.selecionado : "",
+                        ehHoje ? style.hoje : "",
+                        item.mesAtual && desabilitado
+                          ? style.indisponivel
+                          : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" ")}
+                      key={data ? chaveDia(data) : `${key}-${item.dia}`}
+                      disabled={desabilitado}
+                      onClick={() => data && handleCliqueDia(data)}
+                      aria-label={tituloCompleto}
+                      aria-pressed={estaSelecionado}
+                      aria-current={ehHoje ? "date" : undefined}
+                      title={tituloCompleto}
                       style={
-                        corEvento && !estaSelecionado
+                        corPrincipal && !estaSelecionado
                           ? {
-                              backgroundColor: `color-mix(in srgb, ${corEvento} 20%, var(--background) 100%)`,
+                              backgroundColor: `color-mix(in srgb, ${corPrincipal} 20%, var(--background) 100%)`,
                             }
                           : undefined
                       }
                     >
-                      <h4
-                        className={
-                          !item.mesAtual && !item.vazio ? style.outroMes : ""
-                        }
-                        style={
-                          corEvento && !estaSelecionado
-                            ? { color: corEvento }
-                            : undefined
-                        }
-                      >
-                        {item.vazio ? "" : item.dia}
-                      </h4>
+                      <h4>{item.dia}</h4>
+                      {resumo && item.mesAtual && (
+                        <span className={style.marcadores} aria-hidden="true">
+                          {statuses.map((status) => (
+                            <span
+                              key={status}
+                              className={style.marcador}
+                              style={{
+                                backgroundColor: estaSelecionado
+                                  ? "var(--white)"
+                                  : COR_POR_STATUS[status],
+                              }}
+                            />
+                          ))}
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -206,6 +330,20 @@ export default function Calendario({
           );
         })}
       </article>
+
+      {exibirLegenda && resumoPorDia.size > 0 && (
+        <div className={style.legenda}>
+          {ORDEM_STATUS.map((status) => (
+            <span key={status} className={style.legendaItem}>
+              <span
+                className={style.marcador}
+                style={{ backgroundColor: COR_POR_STATUS[status] }}
+              />
+              {ROTULO_STATUS[status]}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
