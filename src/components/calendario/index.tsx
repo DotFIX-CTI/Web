@@ -3,13 +3,13 @@
 import Icon from "@/utils/icon";
 import { useMemo, useState } from "react";
 import { Agendamento } from "@/api/agendamento";
+import { ClasseStatus, resolverClasseStatusAgendamento } from "@/utils/status";
 import {
   chaveDia,
   ehMesmoDia,
   formatarDataLocal,
   inicioDoDia,
 } from "@/utils/formatarData";
-import { ClasseStatus, resolverClasseStatusAgendamento } from "@/utils/status";
 import {
   obterDiasDoMesPorSemana,
   Semana,

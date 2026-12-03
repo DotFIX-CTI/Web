@@ -1,14 +1,14 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
 import Main from "@/utils/main";
 import Icon from "@/utils/icon";
 import Button from "@/components/button";
-import CardEquipe from "@/components/cards/cardEquipe";
 import CardMapa from "@/components/cards/cardMapa";
-import { EstadoCarregando, EstadoErro } from "@/components/estado";
+import CardEquipe from "@/components/cards/cardEquipe";
 import { useEquipe } from "@/hooks/useEquipe";
+import { useParams, useRouter } from "next/navigation";
 import { resolverClasseStatusEquipe } from "@/utils/status";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
 
 export default function DetalheEquipePage() {
   const router = useRouter();

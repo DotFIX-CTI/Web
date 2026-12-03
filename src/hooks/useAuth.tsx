@@ -1,11 +1,11 @@
 import secureLocalStorage from "react-secure-storage";
-import { api, CHAVE_FUNCIONARIO, CHAVE_TOKEN } from "@/api/api";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Erro } from "@/api/domainException";
-import { Funcionario } from "@/api/funcionario";
 import { toastSucesso } from "@/utils/toast";
+import { Funcionario } from "@/api/funcionario";
 import { extrairFuncionarioDoToken } from "@/api/auth";
+import { api, CHAVE_FUNCIONARIO, CHAVE_TOKEN } from "@/api/api";
 
 interface LoginResponse {
   token: string;

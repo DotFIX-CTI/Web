@@ -1,4 +1,4 @@
-import ReagendamentoContent from "../reagendamentoContent";
+import ReagendamentoContent from "@/context/reagendamentoContent";
 
 interface PageProps {
   params: Promise<{ id: string }>;

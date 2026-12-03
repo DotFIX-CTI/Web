@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
 import { Erro } from "@/api/domainException";
+import { useState, useEffect, useCallback } from "react";
 import { Agendamento, listarAgendamentoPorId } from "@/api/agendamento";
 
 export function useAgendamento(id: number) {

@@ -1,5 +1,8 @@
 "use client";
 
+import Icon from "@/utils/icon";
+import { toastErro } from "@/utils/toast";
+import { obterUrlImagem } from "@/api/funcionario";
 import {
   useState,
   useRef,
@@ -9,9 +12,6 @@ import {
   KeyboardEvent,
   MouseEvent,
 } from "react";
-import Icon from "@/utils/icon";
-import { toastErro } from "@/utils/toast";
-import { obterUrlImagem } from "@/api/funcionario";
 import style from "./input.module.css";
 
 export interface InputImageProps {

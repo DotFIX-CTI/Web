@@ -1,16 +1,24 @@
 "use client";
 
 import Image from "next/image";
+import Icon from "@/utils/icon";
 import Main from "@/utils/main";
 import Input from "@/components/input";
 import Button from "@/components/button";
 import Calendario from "@/components/calendario";
 import Select, { Option } from "@/components/select";
 import CardSugestao from "@/components/cards/cardSugestao";
-import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import { estado } from "@/utils/estados";
 import { useEquipes } from "@/hooks/useEquipes";
+import { obterUrlImagem } from "@/api/funcionario";
+import { obterUrlImagemEquipe } from "@/api/equipe";
 import { useBuscarCep } from "@/hooks/useBuscarCep";
+import { useAgendamento } from "@/hooks/useAgendamento";
+import { useSearchParams, useRouter } from "next/navigation";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
+import { toastErro, toastInfo, toastSucesso } from "@/utils/toast";
+import { DomainException, RequisicaoError } from "@/api/domainException";
+import { formatarTelefone, normalizarTexto } from "@/utils/formatarTexto";
 import {
   useState,
   useEffect,
@@ -19,8 +27,7 @@ import {
   Suspense,
   useCallback,
 } from "react";
-import { toastErro, toastInfo, toastSucesso } from "@/utils/toast";
-import { useAgendamento } from "@/hooks/useAgendamento";
+
 import {
   Agendamento as AgendamentoType,
   AtualizarAgendamentoPayload,
@@ -32,10 +39,6 @@ import {
   atualizarAgendamento,
   sugerir,
 } from "@/api/agendamento";
-import { obterUrlImagem } from "@/api/funcionario";
-import { obterUrlImagemEquipe } from "@/api/equipe";
-import { DomainException, RequisicaoError } from "@/api/domainException";
-import { formatarTelefone, normalizarTexto } from "@/utils/formatarTexto";
 import {
   ehMesmoDia,
   formatarData,
@@ -45,10 +48,8 @@ import {
   inicioDoDia,
   montarDataHoraLocal,
 } from "@/utils/formatarData";
-import { useSearchParams, useRouter } from "next/navigation";
-import style from "./agendamento.module.css";
 import PopupAgendamento from "./popup";
-import Icon from "@/utils/icon";
+import style from "./agendamento.module.css";
 
 const FALLBACK_AVATAR = "/img/user.png";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;

@@ -1,7 +1,7 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import Icon from "@/utils/icon";
+import dynamic from "next/dynamic";
 import { Equipe } from "@/api/equipe";
 import { Agendamento } from "@/api/agendamento";
 import {

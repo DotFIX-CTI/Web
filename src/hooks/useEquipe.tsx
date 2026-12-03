@@ -1,6 +1,6 @@
-import { useEffect, useState, useCallback } from "react";
-import { Equipe, listarEquipePorId } from "@/api/equipe";
 import { Erro } from "@/api/domainException";
+import { Equipe, listarEquipePorId } from "@/api/equipe";
+import { useEffect, useState, useCallback } from "react";
 
 export function useEquipe(id?: number) {
   const idValido = typeof id === "number" && Number.isFinite(id) && id > 0;

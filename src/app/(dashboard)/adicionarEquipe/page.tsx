@@ -6,15 +6,15 @@ import Button from "@/components/button";
 import Select from "@/components/select";
 import Pesquisa from "@/components/pesquisa";
 import InputImage from "@/components/inputImage";
-import { EstadoCarregando, EstadoErro } from "@/components/estado";
-import { CriarEquipeDTO, Equipe } from "@/api/equipe";
-import { useState, useMemo, Suspense } from "react";
+import ImagemFuncionario from "@/utils/imagemFuncionario";
 import { useEquipe } from "@/hooks/useEquipe";
 import { useEquipes } from "@/hooks/useEquipes";
-import { useSearchParams, useRouter } from "next/navigation";
-import { toastErro, toastInfo, toastSucesso } from "@/utils/toast";
-import ImagemFuncionario from "@/utils/imagemFuncionario";
+import { useState, useMemo, Suspense } from "react";
+import { CriarEquipeDTO, Equipe } from "@/api/equipe";
 import { useFuncionarios } from "@/hooks/useFuncionarios";
+import { useSearchParams, useRouter } from "next/navigation";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
+import { toastErro, toastInfo, toastSucesso } from "@/utils/toast";
 
 interface FormularioEquipeProps {
   idEdicao?: number;

@@ -3,13 +3,13 @@
 import Main from "@/utils/main";
 import Button from "@/components/button";
 import Pesquisa from "@/components/pesquisa";
-import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import CardEquipe from "@/components/cards/cardEquipe";
 import { useEquipes } from "@/hooks/useEquipes";
-import { useAgendamentos } from "@/hooks/useAgendamentos";
 import { useRef, useState, useMemo } from "react";
-import { normalizarTexto } from "@/utils/formatarTexto";
 import { OPCOES_STATUS_EQUIPE } from "@/utils/status";
+import { normalizarTexto } from "@/utils/formatarTexto";
+import { useAgendamentos } from "@/hooks/useAgendamentos";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import style from "./equipe.module.css";
 
 export default function Equipes() {

@@ -4,13 +4,13 @@ import Main from "@/utils/main";
 import Button from "@/components/button";
 import Pesquisa from "@/components/pesquisa";
 import Calendario from "@/components/calendario";
-import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import CardProximoAgendamento from "@/components/cards/cardProximoAgendamento";
 import { useState, useMemo } from "react";
-import { formatarDataCompleta, formatarDataLocal } from "@/utils/formatarData";
 import { useAgendamentos } from "@/hooks/useAgendamentos";
-import { obterDadosAgendamento } from "@/utils/agendamento";
 import { OPCOES_STATUS_AGENDAMENTO } from "@/utils/status";
+import { obterDadosAgendamento } from "@/utils/agendamento";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
+import { formatarDataCompleta, formatarDataLocal } from "@/utils/formatarData";
 
 export default function Dashboard() {
   const { agendamentos = [], carregando, erro, recarregar } = useAgendamentos();

@@ -4,12 +4,12 @@ import Main from "@/utils/main";
 import Button from "@/components/button";
 import CardMapa from "@/components/cards/cardMapa";
 import CardEquipe from "@/components/cards/cardEquipe";
-import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import { useParams } from "next/navigation";
 import { useEquipe } from "@/hooks/useEquipe";
 import { useAgendamento } from "@/hooks/useAgendamento";
 import { formatarDataEHora } from "@/utils/formatarData";
 import { obterDadosAgendamento } from "@/utils/agendamento";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
 
 export default function DetalheAgendamento() {
   const params = useParams<{ id: string }>();

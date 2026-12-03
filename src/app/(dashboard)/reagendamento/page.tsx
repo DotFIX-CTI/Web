@@ -1,4 +1,4 @@
-import ReagendamentoContent from "./reagendamentoContent";
+import ReagendamentoContent from "@/context/reagendamentoContent";
 
 export default function ReagendamentoPage() {
   return <ReagendamentoContent />;

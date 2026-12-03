@@ -1,7 +1,7 @@
 "use client";
 
-import Input from "@/components/input";
 import Icon from "@/utils/icon";
+import Input from "@/components/input";
 import style from "./pesquisa.module.css";
 
 export interface OpcaoStatus {

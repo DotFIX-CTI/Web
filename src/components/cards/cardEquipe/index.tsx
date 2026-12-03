@@ -1,17 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
 import Icon from "@/utils/icon";
 import ImagemEquipe from "@/utils/imagemEquipe";
 import ImagemFuncionario from "@/utils/imagemFuncionario";
 import { Equipe } from "@/api/equipe";
+import { useEffect, useMemo, useState } from "react";
+import { obterLocalAtualEquipe } from "@/utils/localEquipe";
+import { resolverClasseStatusEquipe } from "@/utils/status";
 import {
   Agendamento,
   listarAgendamentosPorEquipe,
 } from "@/api/agendamento";
-import { obterLocalAtualEquipe } from "@/utils/localEquipe";
-import { resolverClasseStatusEquipe } from "@/utils/status";
 import style from "./card.module.css";
 
 interface CardEquipeProps {

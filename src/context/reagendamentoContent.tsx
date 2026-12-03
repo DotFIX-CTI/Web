@@ -5,16 +5,20 @@ import Main from "@/utils/main";
 import Icon from "@/utils/icon";
 import Input from "@/components/input";
 import Button from "@/components/button";
-import Pesquisa from "@/components/pesquisa";
 import Select from "@/components/select";
-import Calendario from "@/components/calendario";
-import { EstadoCarregando, EstadoErro } from "@/components/estado";
-import CardReagendamento from "@/components/cards/cardReagendamento";
+import Pesquisa from "@/components/pesquisa";
 import CardSugestao from "@/components/cards/cardSugestao";
-import { useEffect, useMemo, useState } from "react";
+import CardReagendamento from "@/components/cards/cardReagendamento";
+import Calendario from "@/components/calendario";
 import { useEquipes } from "@/hooks/useEquipes";
-import { useReagendamentos } from "@/hooks/useReagendamentos";
+import { obterUrlImagem } from "@/api/funcionario";
+import { obterUrlImagemEquipe } from "@/api/equipe";
+import { useEffect, useMemo, useState } from "react";
+import { DomainException } from "@/api/domainException";
 import { toastSucesso, toastErro } from "@/utils/toast";
+import { obterDadosAgendamento } from "@/utils/agendamento";
+import { useReagendamentos } from "@/hooks/useReagendamentos";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import {
   ehMesmoDia,
   formatarDataLocal,
@@ -23,16 +27,12 @@ import {
   inicioDoDia,
   montarDataHoraLocal,
 } from "@/utils/formatarData";
-import { obterDadosAgendamento } from "@/utils/agendamento";
-import { obterUrlImagem } from "@/api/funcionario";
-import { obterUrlImagemEquipe } from "@/api/equipe";
 import {
   Agendamento,
   CardSugestaoDto,
   SugestaoRequestDto,
   sugerir,
 } from "@/api/agendamento";
-import { DomainException } from "@/api/domainException";
 
 interface ReagendamentoContentProps {
   idInicial?: number;

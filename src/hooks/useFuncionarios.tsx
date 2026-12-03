@@ -1,8 +1,8 @@
 "use client";
 
+import { Erro } from "@/api/domainException";
 import { useEffect, useState, useCallback } from "react";
 import { Funcionario, listarFuncionarios } from "@/api/funcionario";
-import { Erro } from "@/api/domainException";
 
 export function useFuncionarios() {
   const [funcionarios, setFuncionarios] = useState<Funcionario[]>([]);

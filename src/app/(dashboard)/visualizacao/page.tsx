@@ -2,13 +2,13 @@
 
 import Main from "@/utils/main";
 import Card from "@/components/cards/card";
-import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import { useMemo } from "react";
 import { Agendamento } from "@/api/agendamento";
 import { normalizarTexto } from "@/utils/formatarTexto";
 import { useAgendamentos } from "@/hooks/useAgendamentos";
 import { obterDadosAgendamento } from "@/utils/agendamento";
 import { useVisualizacao } from "@/context/visualizacaoContext";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import style from "./visualizacao.module.css";
 
 export default function Visualizacao() {
