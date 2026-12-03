@@ -6,6 +6,7 @@ import Icon from "@/utils/icon";
 import Button from "@/components/button";
 import CardEquipe from "@/components/cards/cardEquipe";
 import CardMapa from "@/components/cards/cardMapa";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import { useEquipe } from "@/hooks/useEquipe";
 import { resolverClasseStatusEquipe } from "@/utils/status";
 
@@ -15,14 +16,19 @@ export default function DetalheEquipePage() {
   const equipeId = Number(params?.id);
   const idValido = Number.isInteger(equipeId) && equipeId > 0;
 
-  const { equipe, carregando, erro } = useEquipe(
+  const { equipe, carregando, erro, recarregar } = useEquipe(
     idValido ? equipeId : undefined,
   );
 
   if (!idValido) {
     return (
       <Main responsive>
-        <h1>ID da equipe inválido.</h1>
+        <section className="center_c gap-4">
+          <EstadoErro mensagem="ID da equipe inválido." />
+          <Button icon="left" link="/equipe" variant="secondary">
+            Voltar
+          </Button>
+        </section>
       </Main>
     );
   }
@@ -30,7 +36,7 @@ export default function DetalheEquipePage() {
   if (carregando) {
     return (
       <Main responsive>
-        <h1>Carregando detalhes da equipe...</h1>
+        <EstadoCarregando mensagem="Carregando detalhes da equipe..." />
       </Main>
     );
   }
@@ -38,7 +44,15 @@ export default function DetalheEquipePage() {
   if (erro || !equipe) {
     return (
       <Main responsive>
-        <h1>{erro ?? "Equipe não encontrada."}</h1>
+        <section className="center_c gap-4">
+          <EstadoErro
+            mensagem={erro ?? "Equipe não encontrada."}
+            aoTentarNovamente={recarregar}
+          />
+          <Button icon="left" link="/equipe" variant="secondary">
+            Voltar
+          </Button>
+        </section>
       </Main>
     );
   }

@@ -95,6 +95,10 @@
   white-space: nowrap;
 }
 
+.loading {
+  animation: rotate360 1s linear infinite;
+}
+
 .password {
   z-index: 10;
   position: absolute;

@@ -8,7 +8,7 @@ import Button from "@/components/button";
 import { useAuth } from "@/hooks/useAuth";
 import { useRecuperacaoSenha } from "@/hooks/useRecuperacaoSenha";
 import { FormEvent, useState } from "react";
-import { toastErro, toastSucesso } from "@/utils/toast";
+import { toastErro } from "@/utils/toast";
 import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
@@ -24,6 +24,14 @@ function LoginConteudo() {
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const { login, loginComGoogle, loading, erro } = useAuth();
+
+  // RECUPERAÇÃO DE SENHA
+  const recuperacao = useRecuperacaoSenha();
+
+  function voltar() {
+    recuperacao.limparErro();
+    setaTras();
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -68,7 +76,7 @@ function LoginConteudo() {
 
         {/* Etapa 0: Tela de Login */}
         {step === 0 && (
-          <article className="card_login gap-4">
+          <article className="card_login gap-2">
             {erro && <div className="error_mensagem">{erro}</div>}
             <form onSubmit={handleSubmit} className="flex_c gap-4">
               <div className="flex_c gap-2">
@@ -112,9 +120,9 @@ function LoginConteudo() {
             </form>
 
             {GOOGLE_CLIENT_ID && (
-              <div className="center_c gap-2">
+              <div className="flex_c gap-2">
                 <div
-                  className="center gap-3"
+                  className="center gap-3 "
                   style={{ color: "var(--input-icon)" }}
                 >
                   <hr />

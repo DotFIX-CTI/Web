@@ -4,6 +4,7 @@ import Main from "@/utils/main";
 import Button from "@/components/button";
 import CardMapa from "@/components/cards/cardMapa";
 import CardEquipe from "@/components/cards/cardEquipe";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import { useParams } from "next/navigation";
 import { useEquipe } from "@/hooks/useEquipe";
 import { useAgendamento } from "@/hooks/useAgendamento";
@@ -17,20 +18,24 @@ export default function DetalheAgendamento() {
     agendamento,
     carregando: carregandoAg,
     erro,
+    recarregar,
   } = useAgendamento(Number(params.id));
 
   const dadosAgendamento = agendamento
     ? obterDadosAgendamento(agendamento)
     : null;
 
-  const { equipe, carregando: carregandoEq } = useEquipe(
-    dadosAgendamento?.equipeId ?? 0,
-  );
+  const {
+    equipe,
+    carregando: carregandoEq,
+    erro: erroEquipe,
+    recarregar: recarregarEquipe,
+  } = useEquipe(dadosAgendamento?.equipeId ?? 0);
 
   if (carregandoAg) {
     return (
       <Main responsive>
-        <h1>Carregando detalhes do agendamento...</h1>
+        <EstadoCarregando mensagem="Carregando detalhes do agendamento..." />
       </Main>
     );
   }
@@ -38,7 +43,15 @@ export default function DetalheAgendamento() {
   if (erro || !agendamento || !dadosAgendamento) {
     return (
       <Main responsive>
-        <h1>{erro ?? "Agendamento não encontrado."}</h1>
+        <section className="center_c gap-4">
+          <EstadoErro
+            mensagem={erro ?? "Agendamento não encontrado."}
+            aoTentarNovamente={recarregar}
+          />
+          <Button icon="left" link="/dashboard" variant="secondary">
+            Voltar
+          </Button>
+        </section>
       </Main>
     );
   }
@@ -83,9 +96,14 @@ export default function DetalheAgendamento() {
             </div>
           </article>
           {carregandoEq ? (
-            <p>Carregando equipe...</p>
+            <EstadoCarregando mensagem="Carregando equipe..." />
+          ) : erroEquipe ? (
+            <EstadoErro
+              mensagem={erroEquipe}
+              aoTentarNovamente={recarregarEquipe}
+            />
           ) : equipe ? (
-            <CardEquipe equipe={equipe} />
+            <CardEquipe equipe={equipe} agendamentos={[agendamento]} />
           ) : (
             <p>Equipe não encontrada.</p>
           )}

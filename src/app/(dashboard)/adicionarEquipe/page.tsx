@@ -6,6 +6,7 @@ import Button from "@/components/button";
 import Select from "@/components/select";
 import Pesquisa from "@/components/pesquisa";
 import InputImage from "@/components/inputImage";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import { CriarEquipeDTO, Equipe } from "@/api/equipe";
 import { useState, useMemo, Suspense } from "react";
 import { useEquipe } from "@/hooks/useEquipe";
@@ -36,8 +37,13 @@ function FormularioEquipe({ idEdicao, equipe }: FormularioEquipeProps) {
   );
   const [termoPesquisa, setTermoPesquisa] = useState("");
 
-  const { criar, atualizar, remover } = useEquipes();
-  const { funcionarios } = useFuncionarios();
+  const { criar, atualizar, remover, salvando } = useEquipes();
+  const {
+    funcionarios,
+    carregando: carregandoFuncionarios,
+    erro: erroFuncionarios,
+    recarregar: recarregarFuncionarios,
+  } = useFuncionarios();
 
   const [imagemArquivo, setImagemArquivo] = useState<File | null>(null);
   const [imagemValor, setImagemValor] = useState<File | string | null>(
@@ -124,6 +130,8 @@ function FormularioEquipe({ idEdicao, equipe }: FormularioEquipeProps) {
   }, [funcionariosDisponiveis, termoPesquisa]);
 
   const handleSalvar = async () => {
+    if (salvando) return;
+
     if (!nomeEquipe) {
       toastErro("Por favor, informe o nome da equipe.");
       return;
@@ -167,13 +175,13 @@ function FormularioEquipe({ idEdicao, equipe }: FormularioEquipeProps) {
   };
 
   const handleExcluir = async () => {
-    if (!idEdicao) return;
+    if (!idEdicao || salvando) return;
     try {
       await remover(idEdicao);
       toastSucesso("Equipe excluída com sucesso!");
       router.push("/equipe");
     } catch {
-      toastErro("Erro ao excluir equipe.");
+      // O hook useEquipes já notifica a falha.
     }
   };
 
@@ -187,6 +195,7 @@ function FormularioEquipe({ idEdicao, equipe }: FormularioEquipeProps) {
               <div>
                 <InputImage
                   value={imagemValor}
+                  disabled={salvando}
                   onChange={(file) => {
                     setImagemArquivo(file);
                     setImagemValor(file);
@@ -297,14 +306,27 @@ function FormularioEquipe({ idEdicao, equipe }: FormularioEquipeProps) {
               variant="attention"
               className="delete"
               onClick={handleExcluir}
+              loading={salvando}
+              disabled={salvando}
               noText
             />
           ) : (
             <span />
           )}
 
-          <Button icon={idEdicao ? "save" : "add"} onClick={handleSalvar}>
-            {idEdicao ? "Salvar" : "Adicionar"}
+          <Button
+            icon={idEdicao ? "save" : "add"}
+            onClick={handleSalvar}
+            loading={salvando}
+            disabled={salvando}
+          >
+            {salvando
+              ? idEdicao
+                ? "Salvando..."
+                : "Adicionando..."
+              : idEdicao
+                ? "Salvar"
+                : "Adicionar"}
           </Button>
         </div>
       </article>
@@ -316,7 +338,14 @@ function FormularioEquipe({ idEdicao, equipe }: FormularioEquipeProps) {
           placeholder="Buscar funcionário..."
         />
         <div className="scroll gap-6">
-          {funcionariosFiltrados.length === 0 ? (
+          {carregandoFuncionarios ? (
+            <EstadoCarregando mensagem="Carregando funcionários..." />
+          ) : erroFuncionarios ? (
+            <EstadoErro
+              mensagem={erroFuncionarios}
+              aoTentarNovamente={recarregarFuncionarios}
+            />
+          ) : funcionariosFiltrados.length === 0 ? (
             <p>Nenhum funcionário encontrado.</p>
           ) : (
             <div className="grid gap-8">
@@ -378,10 +407,19 @@ function ConteudoAdicionarEquipe() {
   const idParam = searchParams.get("id");
   const idEdicao = idParam ? Number(idParam) : undefined;
 
-  const { equipe, carregando } = useEquipe(idEdicao);
+  const { equipe, carregando, erro, recarregar } = useEquipe(idEdicao);
 
   if (idEdicao && carregando) {
-    return <h1>Carregando dados da equipe...</h1>;
+    return <EstadoCarregando mensagem="Carregando dados da equipe..." />;
+  }
+
+  if (idEdicao && (erro || !equipe)) {
+    return (
+      <EstadoErro
+        mensagem={erro ?? "Equipe não encontrada."}
+        aoTentarNovamente={recarregar}
+      />
+    );
   }
 
   const formKey = equipe ? `edit-${equipe.equipeID ?? idEdicao}` : "create";
@@ -392,7 +430,11 @@ function ConteudoAdicionarEquipe() {
 export default function AdicionarEquipe() {
   return (
     <Main responsive>
-      <Suspense fallback={<h1>Carregando dados da equipe...</h1>}>
+      <Suspense
+        fallback={
+          <EstadoCarregando mensagem="Carregando dados da equipe..." />
+        }
+      >
         <ConteudoAdicionarEquipe />
       </Suspense>
     </Main>

@@ -6,9 +6,10 @@ import Main from "@/utils/main";
 import Input from "@/components/input";
 import Button from "@/components/button";
 import InputImage from "@/components/inputImage";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import { Funcionario, listarFuncionarioPorId } from "@/api/funcionario";
 import { useFuncionario } from "@/hooks/useFuncionario";
-import { Erro } from "@/api/domainException";
+import { DomainException, Erro } from "@/api/domainException";
 
 interface AdicionarFuncionarioProps {
   funcionario?: Funcionario | null;
@@ -55,6 +56,7 @@ function FormularioFuncionario({
             value={values.nome}
             onChange={(e) => setters.setNome(e.target.value)}
             required
+            maxLength={100}
           />
 
           <Input
@@ -65,6 +67,7 @@ function FormularioFuncionario({
             value={values.email}
             onChange={(e) => setters.setEmail(e.target.value)}
             required
+            maxLength={150}
           />
 
           <Input
@@ -75,6 +78,7 @@ function FormularioFuncionario({
             value={values.senha}
             onChange={(e) => setters.setSenha(e.target.value)}
             required={!isEdicao}
+            maxLength={32}
           />
         </div>
 
@@ -105,6 +109,8 @@ function ConteudoAdicionarFuncionario({
   const [carregandoDados, setCarregandoDados] = useState(
     () => !funcionarioProp && !Number.isNaN(idEdicao) && idEdicao > 0,
   );
+  const [erroDados, setErroDados] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     if (funcionarioProp || Number.isNaN(idEdicao) || idEdicao <= 0) {
@@ -112,6 +118,7 @@ function ConteudoAdicionarFuncionario({
     }
 
     let cancelado = false;
+
     listarFuncionarioPorId(idEdicao)
       .then((dados) => {
         if (!cancelado) {
@@ -120,6 +127,9 @@ function ConteudoAdicionarFuncionario({
       })
       .catch((err: unknown) => {
         if (!cancelado) {
+          setErroDados(
+            DomainException(err, "Erro ao carregar dados do funcionário."),
+          );
           Erro("Erro ao carregar dados do funcionário.", err);
         }
       })
@@ -132,12 +142,27 @@ function ConteudoAdicionarFuncionario({
     return () => {
       cancelado = true;
     };
-  }, [idEdicao, funcionarioProp]);
+  }, [idEdicao, funcionarioProp, tentativa]);
 
   if (carregandoDados) {
     return (
       <Main row>
-        <h1>Carregando dados do funcionário...</h1>
+        <EstadoCarregando mensagem="Carregando dados do funcionário..." />
+      </Main>
+    );
+  }
+
+  if (erroDados) {
+    return (
+      <Main row>
+        <EstadoErro
+          mensagem={erroDados}
+          aoTentarNovamente={() => {
+            setCarregandoDados(true);
+            setErroDados(null);
+            setTentativa((valor) => valor + 1);
+          }}
+        />
       </Main>
     );
   }
@@ -163,7 +188,7 @@ export default function AdicionarFuncionario(props: AdicionarFuncionarioProps) {
     <Suspense
       fallback={
         <Main row>
-          <h1>Carregando formulário...</h1>
+          <EstadoCarregando mensagem="Carregando formulário..." />
         </Main>
       }
     >

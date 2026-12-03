@@ -62,9 +62,11 @@ export function useAuth() {
       finalizarLogin(data);
       toastSucesso("Login realizado com sucesso!");
     } catch (error: unknown) {
-      const mensagem =
-        error instanceof Error ? error.message : "Erro ao realizar login.";
-      Erro(mensagem, error, setErro);
+      Erro(
+        "Não foi possível realizar o login. Verifique seu e-mail e senha.",
+        error,
+        setErro,
+      );
     } finally {
       setLoading(false);
     }

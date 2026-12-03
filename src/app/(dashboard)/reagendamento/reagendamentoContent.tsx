@@ -2,11 +2,13 @@
 
 import Image from "next/image";
 import Main from "@/utils/main";
+import Icon from "@/utils/icon";
 import Input from "@/components/input";
 import Button from "@/components/button";
 import Pesquisa from "@/components/pesquisa";
 import Select from "@/components/select";
 import Calendario from "@/components/calendario";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import CardReagendamento from "@/components/cards/cardReagendamento";
 import CardSugestao from "@/components/cards/cardSugestao";
 import { useEffect, useMemo, useState } from "react";
@@ -76,8 +78,14 @@ function criarSelecao(
 export default function ReagendamentoContent({
   idInicial,
 }: ReagendamentoContentProps) {
-  const { reagendamentos, carregando, confirmar } = useReagendamentos();
-  const { equipes } = useEquipes();
+  const { reagendamentos, carregando, erro, recarregar, confirmar } =
+    useReagendamentos();
+  const {
+    equipes,
+    carregando: carregandoEquipes,
+    erro: erroEquipes,
+    recarregar: recarregarEquipes,
+  } = useEquipes();
 
   const [selecionadoId, setSelecionadoId] = useState<number | null>(
     typeof idInicial === "number" &&
@@ -346,7 +354,15 @@ export default function ReagendamentoContent({
   if (carregando) {
     return (
       <Main responsive>
-        <h1>Carregando reagendamentos...</h1>
+        <EstadoCarregando mensagem="Carregando reagendamentos..." />
+      </Main>
+    );
+  }
+
+  if (erro) {
+    return (
+      <Main responsive>
+        <EstadoErro mensagem={erro} aoTentarNovamente={recarregar} />
       </Main>
     );
   }
@@ -445,16 +461,39 @@ export default function ReagendamentoContent({
             <div className="flex_c between gap-6">
               <div className="flex_c gap-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Select
-                    label="Equipe"
-                    placeholder="Selecione a equipe"
-                    options={opcoesEquipes}
-                    value={selecao.equipeID}
-                    onChange={(valor: string) =>
-                      setSelecao((prev) => ({ ...prev, equipeID: valor }))
-                    }
-                    required
-                  />
+                  <div className="flex_c gap-1">
+                    <Select
+                      label="Equipe"
+                      placeholder={
+                        carregandoEquipes
+                          ? "Carregando equipes..."
+                          : "Selecione a equipe"
+                      }
+                      options={opcoesEquipes}
+                      value={selecao.equipeID}
+                      onChange={(valor: string) =>
+                        setSelecao((prev) => ({ ...prev, equipeID: valor }))
+                      }
+                      required
+                    />
+                    {erroEquipes && (
+                      <button
+                        type="button"
+                        className="small_txt self-start"
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "4px",
+                          color: "var(--error)",
+                          textDecoration: "underline",
+                        }}
+                        onClick={recarregarEquipes}
+                      >
+                        <Icon name="retry" size={14} />
+                        Não foi possível carregar as equipes. Tentar novamente
+                      </button>
+                    )}
+                  </div>
 
                   <Input
                     label="Horário"

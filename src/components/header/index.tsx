@@ -21,7 +21,7 @@ function useMounted() {
 }
 
 export default function Header() {
-  const { funcionario, logout, loading } = useAuth();
+  const { funcionario, logout } = useAuth();
   const mounted = useMounted();
 
   const caminhoImagem = funcionario?.funcionarioID
@@ -65,12 +65,7 @@ export default function Header() {
           </div>
         </div>
 
-        <Button
-          variant="logout"
-          icon="logout"
-          onClick={logout}
-          loading={loading}
-        >
+        <Button variant="logout" icon="logout" onClick={logout}>
           Sair
         </Button>
       </div>

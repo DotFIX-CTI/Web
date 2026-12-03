@@ -4,6 +4,7 @@ import Main from "@/utils/main";
 import Button from "@/components/button";
 import Pesquisa from "@/components/pesquisa";
 import Calendario from "@/components/calendario";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import CardProximoAgendamento from "@/components/cards/cardProximoAgendamento";
 import { useState, useMemo } from "react";
 import { formatarDataCompleta, formatarDataLocal } from "@/utils/formatarData";
@@ -80,18 +81,14 @@ export default function Dashboard() {
 
   const renderListaAgendamentos = () => {
     if (carregando) {
-      return <h5>Carregando próximos agendamentos...</h5>;
+      return (
+        <EstadoCarregando mensagem="Carregando próximos agendamentos..." />
+      );
     }
 
     if (erro) {
       return (
-        <div className="flex_c gap-2">
-          <h5>Não foi possível carregar os agendamentos.</h5>
-          <p>{erro}</p>
-          <Button icon="loading" variant="secondary" onClick={recarregar}>
-            Tentar novamente
-          </Button>
-        </div>
+        <EstadoErro mensagem={erro} aoTentarNovamente={recarregar} />
       );
     }
 
@@ -148,14 +145,14 @@ export default function Dashboard() {
         <article className="card_scroll gap-2 max_height">
           <div className="flex_c gap-2">
             <div className="flex between items-center gap-2 flex-wrap">
-              <h2>
+              <h3>
                 {dataSelecionada
                   ? `Agendamentos de ${formatarDataCompleta(dataSelecionada)}`
                   : "Próximos Agendamentos..."}
                 {!carregando && !erro && (
                   <small> ({proximosAgendamentos.length})</small>
                 )}
-              </h2>
+              </h3>
               <Button
                 icon="delete"
                 variant="secondary"
