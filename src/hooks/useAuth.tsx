@@ -9,7 +9,7 @@ import { extrairFuncionarioDoToken } from "@/api/auth";
 
 interface LoginResponse {
   token: string;
-  funcionario?: Funcionario;
+  usuario?: Funcionario;
 }
 
 function obterSessaoInicial(): Funcionario | null {
@@ -33,6 +33,22 @@ export function useAuth() {
   const [erro, setErro] = useState<string | null>(null);
   const router = useRouter();
 
+  function finalizarLogin(data: LoginResponse) {
+    const token = data.token;
+    const funcionarioLogado =
+      data.usuario ?? (token ? extrairFuncionarioDoToken(token) : null);
+
+    if (!token || !funcionarioLogado) {
+      throw new Error("Resposta de autenticação inválida do servidor.");
+    }
+
+    secureLocalStorage.setItem(CHAVE_TOKEN, token);
+    secureLocalStorage.setItem(CHAVE_FUNCIONARIO, funcionarioLogado);
+    setFuncionario(funcionarioLogado);
+
+    router.push("/dashboard");
+  }
+
   async function login(email: string, senha: string) {
     setLoading(true);
     setErro(null);
@@ -43,24 +59,30 @@ export function useAuth() {
         senha,
       });
 
-      const token = data.token;
-      const funcionarioLogado =
-        data.funcionario ?? (token ? extrairFuncionarioDoToken(token) : null);
-
-      if (!token || !funcionarioLogado) {
-        throw new Error("Resposta de autenticação inválida do servidor.");
-      }
-
-      secureLocalStorage.setItem(CHAVE_TOKEN, token);
-      secureLocalStorage.setItem(CHAVE_FUNCIONARIO, funcionarioLogado);
-
-      setFuncionario(funcionarioLogado);
+      finalizarLogin(data);
       toastSucesso("Login realizado com sucesso!");
-      router.push("/dashboard");
     } catch (error: unknown) {
       const mensagem =
         error instanceof Error ? error.message : "Erro ao realizar login.";
       Erro(mensagem, error, setErro);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function loginComGoogle(idToken: string) {
+    setLoading(true);
+    setErro(null);
+
+    try {
+      const { data } = await api.post<LoginResponse>("/Autenticacao/google", {
+        idToken,
+      });
+
+      finalizarLogin(data);
+      toastSucesso("Login com Google realizado com sucesso!");
+    } catch (error: unknown) {
+      Erro("Não foi possível entrar com o Google.", error, setErro);
     } finally {
       setLoading(false);
     }
@@ -73,5 +95,5 @@ export function useAuth() {
     router.push("/");
   }
 
-  return { funcionario, login, logout, loading, erro };
+  return { funcionario, login, loginComGoogle, logout, loading, erro };
 }
