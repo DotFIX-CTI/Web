@@ -6,8 +6,8 @@ import Loader from "@/utils/loader";
 import Input from "@/components/input";
 import Button from "@/components/button";
 import { useAuth } from "@/hooks/useAuth";
+import { useRecuperacaoSenha } from "@/hooks/useRecuperacaoSenha";
 import { FormEvent, useState } from "react";
-import { toastSucesso } from "@/utils/toast";
 
 export default function Login() {
   // Navegação das telas
@@ -21,9 +21,42 @@ export default function Login() {
   const [senha, setSenha] = useState("");
   const { login, loading, erro } = useAuth();
 
+  // RECUPERAÇÃO DE SENHA
+  const recuperacao = useRecuperacaoSenha();
+
+  function voltar() {
+    recuperacao.limparErro();
+    setaTras();
+  }
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     await login(email, senha);
+  }
+
+  async function handleEnviarCodigo(e: FormEvent) {
+    e.preventDefault();
+
+    if (await recuperacao.enviarCodigo()) {
+      setaFrente();
+    }
+  }
+
+  function handleValidarCodigo(e: FormEvent) {
+    e.preventDefault();
+
+    if (recuperacao.validarCodigo()) {
+      setaFrente();
+    }
+  }
+
+  async function handleRedefinirSenha(e: FormEvent) {
+    e.preventDefault();
+
+    if (await recuperacao.redefinir()) {
+      setSenha("");
+      setStep(0);
+    }
   }
 
   return (
@@ -62,7 +95,10 @@ export default function Login() {
                   />
                   <button
                     type="button"
-                    onClick={() => setStep(1)}
+                    onClick={() => {
+                      recuperacao.limparErro();
+                      setStep(1);
+                    }}
                     className="small_txt self-end cursor-pointer mt-1"
                     style={{
                       color: "var(--input-icon)",
@@ -91,14 +127,32 @@ export default function Login() {
                 recuperação
               </p>
             </div>
-            <Input
-              icon="email"
-              placeholder="email@gmail.com"
-              label="Email do Colaborador"
-            />
-            <Button icon="send" onClick={setaFrente} fullWidth>
-              Enviar código
-            </Button>
+            {recuperacao.erro && (
+              <div className="error_mensagem">{recuperacao.erro}</div>
+            )}
+            <form
+              onSubmit={handleEnviarCodigo}
+              className="flex_c gap-4"
+              style={{ width: "100%" }}
+            >
+              <Input
+                icon="email"
+                type="email"
+                maxLength={150}
+                placeholder="email@gmail.com"
+                label="Email do Colaborador"
+                value={recuperacao.email}
+                onChange={(e) => recuperacao.setEmail(e.target.value)}
+              />
+              <Button
+                icon="send"
+                type="submit"
+                fullWidth
+                loading={recuperacao.loading}
+              >
+                Enviar código
+              </Button>
+            </form>
           </article>
         )}
 
@@ -110,13 +164,26 @@ export default function Login() {
 
               <p>
                 O envio pode demorar até dois minutos, verifique a caixa de spam
-                caso nao tenha recebido
+                caso não tenha recebido
               </p>
             </div>
-            <Input label="Código" code />
-            <Button icon="send" onClick={setaFrente} fullWidth>
-              Validar código
-            </Button>
+            {recuperacao.erro && (
+              <div className="error_mensagem">{recuperacao.erro}</div>
+            )}
+            <form
+              onSubmit={handleValidarCodigo}
+              className="flex_c gap-4"
+              style={{ width: "100%" }}
+            >
+              <Input
+                label="Código"
+                code
+                onCodeChange={recuperacao.setCodigo}
+              />
+              <Button icon="send" type="submit" fullWidth>
+                Validar código
+              </Button>
+            </form>
           </article>
         )}
 
@@ -126,33 +193,43 @@ export default function Login() {
             <div>
               <h2>Crie sua nova senha</h2>
 
-              <p>
-                Sua senha deve ter ao menos 8 dígitos e pelo menos um símbolo
-                (!,@,#...) e um número (1,2,3...)
-              </p>
+              <p>Sua senha deve ter entre 6 e 32 caracteres</p>
             </div>
-            <Input
-              label="Nova Senha"
-              placeholder="*******"
-              icon="password"
-              password
-            />
-            <Input
-              label="Confirmar Senha"
-              placeholder="*******"
-              icon="password"
-              password
-            />
-            <Button
-              icon="save"
-              fullWidth
-              onClick={() => {
-                toastSucesso("Senha alterada com sucesso!");
-                setStep(0);
-              }}
+            {recuperacao.erro && (
+              <div className="error_mensagem">{recuperacao.erro}</div>
+            )}
+            <form
+              onSubmit={handleRedefinirSenha}
+              className="flex_c gap-4"
+              style={{ width: "100%" }}
             >
-              Confirmar Nova Senha
-            </Button>
+              <Input
+                label="Nova Senha"
+                placeholder="*******"
+                icon="password"
+                password
+                maxLength={32}
+                value={recuperacao.novaSenha}
+                onChange={(e) => recuperacao.setNovaSenha(e.target.value)}
+              />
+              <Input
+                label="Confirmar Senha"
+                placeholder="*******"
+                icon="password"
+                password
+                maxLength={32}
+                value={recuperacao.confirmarSenha}
+                onChange={(e) => recuperacao.setConfirmarSenha(e.target.value)}
+              />
+              <Button
+                icon="save"
+                type="submit"
+                fullWidth
+                loading={recuperacao.loading}
+              >
+                Confirmar Nova Senha
+              </Button>
+            </form>
           </article>
         )}
 
@@ -160,7 +237,7 @@ export default function Login() {
           <Button
             icon="logout"
             variant="secondary"
-            onClick={setaTras}
+            onClick={voltar}
             className="self-start"
           >
             Voltar

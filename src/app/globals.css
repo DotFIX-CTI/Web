@@ -292,7 +292,6 @@
   }
 
   .error_mensagem {
-    position: absolute;
     border-radius: var(--size3);
     background-color: color-mix(in srgb, var(--error) 10%, transparent);
     padding: var(--size3);

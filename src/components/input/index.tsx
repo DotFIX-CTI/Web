@@ -6,6 +6,7 @@ import {
   TextareaHTMLAttributes,
   useState,
   ChangeEvent,
+  ClipboardEvent,
   KeyboardEvent,
   useRef,
   ChangeEventHandler,
@@ -32,6 +33,7 @@ interface BaseInputProps extends Omit<
   value?: string | number | readonly string[];
   defaultValue?: string | number | readonly string[];
   onChange?: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>;
+  onCodeChange?: (codigo: string) => void;
   className?: string;
 }
 
@@ -52,6 +54,7 @@ export default function Input({
   value,
   defaultValue,
   onChange,
+  onCodeChange,
   className,
   ...props
 }: BaseInputProps) {
@@ -60,6 +63,13 @@ export default function Input({
   const [internalLength, setInternalLength] = useState(() => {
     const initialValue = value ?? defaultValue ?? "";
     return String(initialValue).length;
+  });
+
+  const [codeDigits, setCodeDigits] = useState<string[]>(() => {
+    const inicial = String(value ?? defaultValue ?? "")
+      .replace(/\D/g, "")
+      .slice(0, 6);
+    return Array.from({ length: 6 }, (_, index) => inicial[index] ?? "");
   });
 
   const codeInputRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -79,17 +89,19 @@ export default function Input({
     onChange?.(e);
   };
 
+  const atualizarCodigo = (novos: string[]) => {
+    setCodeDigits(novos);
+    onCodeChange?.(novos.join(""));
+  };
+
   const handleCodeChange = (
     e: ChangeEvent<HTMLInputElement>,
     index: number,
   ) => {
-    const val = e.target.value;
-    const char = val.slice(-1);
-    e.target.value = char;
-
-    if (!isControlled) {
-      setInternalLength(e.target.value.length);
-    }
+    const char = e.target.value.replace(/\D/g, "").slice(-1);
+    const novos = [...codeDigits];
+    novos[index] = char;
+    atualizarCodigo(novos);
     onChange?.(e);
 
     if (char && index < 5) {
@@ -97,11 +109,35 @@ export default function Input({
     }
   };
 
+  const handleCodePaste = (
+    e: ClipboardEvent<HTMLInputElement>,
+    index: number,
+  ) => {
+    const colado = e.clipboardData.getData("text").replace(/\D/g, "");
+    if (!colado) return;
+
+    e.preventDefault();
+    const novos = [...codeDigits];
+    let posicao = index;
+
+    for (const digito of colado) {
+      if (posicao > 5) break;
+      novos[posicao] = digito;
+      posicao += 1;
+    }
+
+    atualizarCodigo(novos);
+    codeInputRefs.current[Math.min(posicao, 5)]?.focus();
+  };
+
   const handleCodeKeyDown = (
     e: KeyboardEvent<HTMLInputElement>,
     index: number,
   ) => {
     if (e.key === "Backspace" && !e.currentTarget.value && index > 0) {
+      const novos = [...codeDigits];
+      novos[index - 1] = "";
+      atualizarCodigo(novos);
       codeInputRefs.current[index - 1]?.focus();
     }
   };
@@ -122,8 +158,14 @@ export default function Input({
               codeInputRefs.current[index] = el;
             }}
             id={label ? `${label}-${index}` : undefined}
+            value={codeDigits[index]}
             onChange={(e) => handleCodeChange(e, index)}
             onKeyDown={(e) => handleCodeKeyDown(e, index)}
+            onPaste={(e) => handleCodePaste(e, index)}
+            inputMode="numeric"
+            autoComplete={index === 0 ? "one-time-code" : "off"}
+            maxLength={1}
+            aria-label={`Dígito ${index + 1}`}
             style={{ textAlign: "center", fontSize: "1.5rem", fontWeight: 500 }}
             {...(required && { required })}
             {...(props as InputHTMLAttributes<HTMLInputElement>)}
