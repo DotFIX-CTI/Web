@@ -954,7 +954,7 @@ function FormularioAgendamento({
                   onClick={abrirPopupIa}
                   className={`${style.botaoSugestao} gap-1`}
                 >
-                  <Icon name="ai" size={20}/>
+                  <Icon name="ai" size={20} />
                   Sugestão da IA
                 </button>
               </div>
@@ -1290,6 +1290,7 @@ function FormularioAgendamento({
             <div className="flex_c">
               <Input
                 label="Horário"
+                icon="log"
                 type="time"
                 min="08:00"
                 max="17:59"
