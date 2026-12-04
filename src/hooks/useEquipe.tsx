@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
-import { Equipe, listarEquipePorId } from "@/api/equipe";
 import { Erro } from "@/api/domainException";
+import { Equipe, listarEquipePorId } from "@/api/equipe";
+import { useEffect, useState, useCallback } from "react";
 
 export function useEquipe(id?: number) {
   const idValido = typeof id === "number" && Number.isFinite(id) && id > 0;
@@ -8,6 +8,7 @@ export function useEquipe(id?: number) {
   const [equipe, setEquipe] = useState<Equipe | null>(null);
   const [carregando, setCarregando] = useState(idValido);
   const [erro, setErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     if (!idValido) {
@@ -25,6 +26,7 @@ export function useEquipe(id?: number) {
       })
       .catch((error: unknown) => {
         if (cancelado) return;
+        setEquipe(null);
         Erro("Erro ao carregar os detalhes da equipe.", error, setErro);
       })
       .finally(() => {
@@ -35,11 +37,19 @@ export function useEquipe(id?: number) {
     return () => {
       cancelado = true;
     };
-  }, [id, idValido]);
+  }, [id, idValido, tentativa]);
+
+  const recarregar = useCallback(() => {
+    if (!idValido) return;
+    setCarregando(true);
+    setErro(null);
+    setTentativa((valor) => valor + 1);
+  }, [idValido]);
 
   return {
     equipe: idValido ? equipe : null,
     carregando: idValido ? carregando : false,
     erro: idValido ? erro : null,
+    recarregar,
   };
 }

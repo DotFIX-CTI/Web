@@ -2,18 +2,24 @@
 
 import Image from "next/image";
 import Main from "@/utils/main";
+import Icon from "@/utils/icon";
 import Input from "@/components/input";
 import Button from "@/components/button";
-import Pesquisa from "@/components/pesquisa";
 import Select from "@/components/select";
-import Calendario from "@/components/calendario";
-import CardReagendamento from "@/components/cards/cardReagendamento";
+import Pesquisa from "@/components/pesquisa";
 import CardSugestao from "@/components/cards/cardSugestao";
-import { useEffect, useMemo, useState } from "react";
+import CardReagendamento from "@/components/cards/cardReagendamento";
+import Calendario from "@/components/calendario";
 import { useEquipes } from "@/hooks/useEquipes";
+import { obterUrlImagem } from "@/api/funcionario";
+import { obterUrlImagemEquipe } from "@/api/equipe";
+import { useEffect, useMemo, useState } from "react";
+import { DomainException } from "@/api/domainException";
+import { toastSucesso, toastErro } from "@/utils/toast";
+import { obterDadosAgendamento } from "@/utils/agendamento";
 import { useReagendamentos } from "@/hooks/useReagendamentos";
 import { useNotificacoes } from "@/context/notificacoesContext";
-import { toastSucesso, toastErro } from "@/utils/toast";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import {
   ehMesmoDia,
   formatarDataLocal,
@@ -22,16 +28,12 @@ import {
   inicioDoDia,
   montarDataHoraLocal,
 } from "@/utils/formatarData";
-import { obterDadosAgendamento } from "@/utils/agendamento";
-import { obterUrlImagem } from "@/api/funcionario";
-import { obterUrlImagemEquipe } from "@/api/equipe";
 import {
   Agendamento,
   CardSugestaoDto,
   SugestaoRequestDto,
   sugerir,
 } from "@/api/agendamento";
-import { DomainException } from "@/api/domainException";
 
 interface ReagendamentoContentProps {
   idInicial?: number;
@@ -77,8 +79,14 @@ function criarSelecao(
 export default function ReagendamentoContent({
   idInicial,
 }: ReagendamentoContentProps) {
-  const { reagendamentos, carregando, confirmar } = useReagendamentos();
-  const { equipes } = useEquipes();
+  const { reagendamentos, carregando, erro, recarregar, confirmar } =
+    useReagendamentos();
+  const {
+    equipes,
+    carregando: carregandoEquipes,
+    erro: erroEquipes,
+    recarregar: recarregarEquipes,
+  } = useEquipes();
   const { limparPendentes } = useNotificacoes();
 
   useEffect(() => {
@@ -352,7 +360,15 @@ export default function ReagendamentoContent({
   if (carregando) {
     return (
       <Main responsive>
-        <h1>Carregando reagendamentos...</h1>
+        <EstadoCarregando mensagem="Carregando reagendamentos..." />
+      </Main>
+    );
+  }
+
+  if (erro) {
+    return (
+      <Main responsive>
+        <EstadoErro mensagem={erro} aoTentarNovamente={recarregar} />
       </Main>
     );
   }
@@ -451,16 +467,39 @@ export default function ReagendamentoContent({
             <div className="flex_c between gap-6">
               <div className="flex_c gap-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Select
-                    label="Equipe"
-                    placeholder="Selecione a equipe"
-                    options={opcoesEquipes}
-                    value={selecao.equipeID}
-                    onChange={(valor: string) =>
-                      setSelecao((prev) => ({ ...prev, equipeID: valor }))
-                    }
-                    required
-                  />
+                  <div className="flex_c gap-1">
+                    <Select
+                      label="Equipe"
+                      placeholder={
+                        carregandoEquipes
+                          ? "Carregando equipes..."
+                          : "Selecione a equipe"
+                      }
+                      options={opcoesEquipes}
+                      value={selecao.equipeID}
+                      onChange={(valor: string) =>
+                        setSelecao((prev) => ({ ...prev, equipeID: valor }))
+                      }
+                      required
+                    />
+                    {erroEquipes && (
+                      <button
+                        type="button"
+                        className="small_txt self-start"
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "4px",
+                          color: "var(--error)",
+                          textDecoration: "underline",
+                        }}
+                        onClick={recarregarEquipes}
+                      >
+                        <Icon name="retry" size={14} />
+                        Não foi possível carregar as equipes. Tentar novamente
+                      </button>
+                    )}
+                  </div>
 
                   <Input
                     label="Horário"

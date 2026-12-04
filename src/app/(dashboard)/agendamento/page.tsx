@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Icon from "@/utils/icon";
 import Main from "@/utils/main";
 import Input from "@/components/input";
 import Button from "@/components/button";
@@ -9,7 +10,15 @@ import Select, { Option } from "@/components/select";
 import CardSugestao from "@/components/cards/cardSugestao";
 import { estado } from "@/utils/estados";
 import { useEquipes } from "@/hooks/useEquipes";
+import { obterUrlImagem } from "@/api/funcionario";
+import { obterUrlImagemEquipe } from "@/api/equipe";
 import { useBuscarCep } from "@/hooks/useBuscarCep";
+import { useAgendamento } from "@/hooks/useAgendamento";
+import { useSearchParams, useRouter } from "next/navigation";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
+import { toastErro, toastInfo, toastSucesso } from "@/utils/toast";
+import { DomainException, RequisicaoError } from "@/api/domainException";
+import { formatarTelefone, normalizarTexto } from "@/utils/formatarTexto";
 import {
   useState,
   useEffect,
@@ -18,8 +27,7 @@ import {
   Suspense,
   useCallback,
 } from "react";
-import { toastErro, toastInfo, toastSucesso } from "@/utils/toast";
-import { useAgendamento } from "@/hooks/useAgendamento";
+
 import {
   Agendamento as AgendamentoType,
   AtualizarAgendamentoPayload,
@@ -31,10 +39,6 @@ import {
   atualizarAgendamento,
   sugerir,
 } from "@/api/agendamento";
-import { obterUrlImagem } from "@/api/funcionario";
-import { obterUrlImagemEquipe } from "@/api/equipe";
-import { DomainException, RequisicaoError } from "@/api/domainException";
-import { formatarTelefone, normalizarTexto } from "@/utils/formatarTexto";
 import {
   ehMesmoDia,
   formatarData,
@@ -44,10 +48,8 @@ import {
   inicioDoDia,
   montarDataHoraLocal,
 } from "@/utils/formatarData";
-import { useSearchParams, useRouter } from "next/navigation";
-import style from "./agendamento.module.css";
 import PopupAgendamento from "./popup";
-import Icon from "@/utils/icon";
+import style from "./agendamento.module.css";
 
 const FALLBACK_AVATAR = "/img/user.png";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -245,7 +247,12 @@ function FormularioAgendamento({
   const [salvando, setSalvando] = useState<boolean>(false);
   const [errosCampos, setErrosCampos] = useState<ErrosCampos>({});
 
-  const { equipes } = useEquipes();
+  const {
+    equipes,
+    carregando: carregandoEquipes,
+    erro: erroEquipes,
+    recarregar: recarregarEquipes,
+  } = useEquipes();
 
   const [nomeCliente, setNomeCliente] = useState(
     () => agendamento?.nomeCliente ?? "",
@@ -273,6 +280,7 @@ function FormularioAgendamento({
   );
   const [sugestoes, setSugestoes] = useState<CardSugestaoDto[]>([]);
   const [erroSugestoes, setErroSugestoes] = useState<string | null>(null);
+  const [chaveSugestoes, setChaveSugestoes] = useState<string | null>(null);
   const [popupAberto, setPopupAberto] = useState(false);
   const [autofillCarregando, setAutofillCarregando] = useState(false);
   const [autofillErro, setAutofillErro] = useState<string | null>(null);
@@ -297,6 +305,7 @@ function FormularioAgendamento({
   const {
     cep,
     endereco,
+    loadingCep,
     erro: erroCep,
     buscarCep,
     definirCep,
@@ -350,6 +359,17 @@ function FormularioAgendamento({
     };
   }, [cep, endereco, ufAtual]);
 
+  const chaveEnderecoSugestao = useMemo(
+    () =>
+      fase && enderecoParaSugestao
+        ? `${fase}:${JSON.stringify(enderecoParaSugestao)}`
+        : null,
+    [fase, enderecoParaSugestao],
+  );
+
+  const carregandoSugestoes =
+    chaveEnderecoSugestao !== null && chaveSugestoes !== chaveEnderecoSugestao;
+
   const limparErroCampo = useCallback((campo: CampoFormulario) => {
     setErrosCampos((prev) => {
       if (!(campo in prev)) return prev;
@@ -382,9 +402,12 @@ function FormularioAgendamento({
   );
 
   useEffect(() => {
-    if (!fase || !enderecoParaSugestao) return;
+    if (!enderecoParaSugestao || chaveEnderecoSugestao === null) {
+      return;
+    }
 
     let cancelado = false;
+    const chaveAtual = chaveEnderecoSugestao;
 
     sugerir(enderecoParaSugestao)
       .then((resultado) => {
@@ -396,6 +419,7 @@ function FormularioAgendamento({
 
         setSugestoes(lista);
         setErroSugestoes(null);
+        setChaveSugestoes(chaveAtual);
 
         const deveSugerir = autoSugestaoRef.current;
         autoSugestaoRef.current = false;
@@ -427,12 +451,13 @@ function FormularioAgendamento({
             "Não foi possível gerar sugestões de equipes.",
           ),
         );
+        setChaveSugestoes(chaveAtual);
       });
 
     return () => {
       cancelado = true;
     };
-  }, [fase, enderecoParaSugestao, aplicarSugestao]);
+  }, [enderecoParaSugestao, chaveEnderecoSugestao, aplicarSugestao]);
 
   // Limpa timers pendentes ao desmontar
   useEffect(() => {
@@ -930,7 +955,7 @@ function FormularioAgendamento({
                   onClick={abrirPopupIa}
                   className={`${style.botaoSugestao} gap-1`}
                 >
-                  <Icon name="ai" size={20}/>
+                  <Icon name="ai" size={20} />
                   Sugestão da IA
                 </button>
               </div>
@@ -1025,6 +1050,7 @@ function FormularioAgendamento({
                     label="CEP"
                     placeholder="11111-111"
                     icon="local"
+                    loading={loadingCep}
                     maxLength={9}
                     value={cep}
                     onChange={(e) => {
@@ -1183,19 +1209,42 @@ function FormularioAgendamento({
                     alt={equipeAtual?.nomeEquipe || "Equipe"}
                     size={40}
                   />
-                  <Select
-                    label="Equipe"
-                    placeholder="Selecione a equipe"
-                    options={opcoesEquipes}
-                    value={equipeIdSelecionada}
-                    onChange={(valor: string) => {
-                      setEquipeIdSelecionada(valor);
-                      limparErroCampo("equipe");
-                    }}
-                    required
-                    error={Boolean(errosCampos.equipe)}
-                    errorMessage={errosCampos.equipe}
-                  />
+                  <div className="flex_c gap-1">
+                    <Select
+                      label="Equipe"
+                      placeholder={
+                        carregandoEquipes
+                          ? "Carregando equipes..."
+                          : "Selecione a equipe"
+                      }
+                      options={opcoesEquipes}
+                      value={equipeIdSelecionada}
+                      onChange={(valor: string) => {
+                        setEquipeIdSelecionada(valor);
+                        limparErroCampo("equipe");
+                      }}
+                      required
+                      error={Boolean(errosCampos.equipe)}
+                      errorMessage={errosCampos.equipe}
+                    />
+                    {erroEquipes && (
+                      <button
+                        type="button"
+                        className="small_txt self-start"
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "4px",
+                          color: "var(--error)",
+                          textDecoration: "underline",
+                        }}
+                        onClick={recarregarEquipes}
+                      >
+                        <Icon name="retry" size={14} />
+                        Não foi possível carregar as equipes. Tentar novamente
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex_c gap-2">
@@ -1242,6 +1291,7 @@ function FormularioAgendamento({
             <div className="flex_c">
               <Input
                 label="Horário"
+                icon="log"
                 type="time"
                 min="08:00"
                 max="17:59"
@@ -1259,6 +1309,8 @@ function FormularioAgendamento({
                     <p className="p-4 text-center">
                       Preencha o endereço completo para receber sugestões.
                     </p>
+                  ) : carregandoSugestoes ? (
+                    <EstadoCarregando mensagem="Buscando sugestões..." />
                   ) : erroSugestoes ? (
                     <p className="p-4 text-center">{erroSugestoes}</p>
                   ) : sugestoes.length === 0 ? (
@@ -1332,13 +1384,33 @@ function AgendamentoConteudo() {
   const idEdicao = idParam ? Number(idParam) : NaN;
   const idValido = Number.isInteger(idEdicao) && idEdicao > 0 ? idEdicao : NaN;
 
-  const { agendamento, carregando: carregandoAgendamento } =
-    useAgendamento(idValido);
+  const {
+    agendamento,
+    carregando: carregandoAgendamento,
+    erro: erroAgendamento,
+    recarregar: recarregarAgendamento,
+  } = useAgendamento(idValido);
 
   if (!Number.isNaN(idValido) && carregandoAgendamento) {
     return (
       <Main>
-        <h1>Carregando dados do agendamento...</h1>
+        <EstadoCarregando mensagem="Carregando dados do agendamento..." />
+      </Main>
+    );
+  }
+
+  if (!Number.isNaN(idValido) && (erroAgendamento || !agendamento)) {
+    return (
+      <Main>
+        <section className="center_c gap-4">
+          <EstadoErro
+            mensagem={erroAgendamento ?? "Agendamento não encontrado."}
+            aoTentarNovamente={recarregarAgendamento}
+          />
+          <Button icon="cancel" link="/dashboard" variant="secondary">
+            Voltar
+          </Button>
+        </section>
       </Main>
     );
   }
@@ -1364,7 +1436,7 @@ export default function Agendamento() {
     <Suspense
       fallback={
         <Main>
-          <h1>Carregando...</h1>
+          <EstadoCarregando mensagem="Carregando..." />
         </Main>
       }
     >

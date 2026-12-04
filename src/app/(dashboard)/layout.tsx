@@ -1,6 +1,7 @@
 import Header from "@/components/header";
 import Menubar from "@/components/menubar";
 import ProtecaoRota from "@/components/protecaoRota";
+import { EstadoCarregando } from "@/components/estado";
 import { Suspense, ReactNode } from "react";
 import { VisualizacaoProvider } from "@/context/visualizacaoContext";
 import { NotificacoesProvider } from "@/context/notificacoesContext";
@@ -14,11 +15,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <Suspense fallback={null}>
             <Menubar />
           </Suspense>
-          <Suspense
-            fallback={<div className="flex center p-8">Carregando...</div>}
-          >
-            {children}
-          </Suspense>
+          <Suspense fallback={<EstadoCarregando />}>{children}</Suspense>
         </VisualizacaoProvider>
       </NotificacoesProvider>
     </ProtecaoRota>

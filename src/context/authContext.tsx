@@ -25,7 +25,7 @@ import { toastErro, toastSucesso } from "@/utils/toast";
 
 interface LoginResponse {
   token: string;
-  funcionario?: Funcionario;
+  usuario?: Funcionario;
 }
 
 interface Sessao {
@@ -40,6 +40,7 @@ interface AuthContexto {
   loading: boolean;
   erro: string | null;
   login: (email: string, senha: string) => Promise<void>;
+  loginComGoogle: (idToken: string) => Promise<void>;
   logout: () => void;
 }
 
@@ -83,6 +84,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [erro, setErro] = useState<string | null>(null);
   const router = useRouter();
 
+  const aplicarSessao = useCallback(
+    (data: LoginResponse, mensagemSucesso: string) => {
+      const token = data.token;
+      const funcionarioLogado =
+        data.usuario ?? (token ? extrairFuncionarioDoToken(token) : null);
+
+      if (!token || !funcionarioLogado) {
+        throw new Error("Resposta de autenticação inválida do servidor.");
+      }
+
+      secureLocalStorage.setItem(CHAVE_TOKEN, token);
+      secureLocalStorage.setItem(CHAVE_FUNCIONARIO, funcionarioLogado);
+
+      setSessao({ token, funcionario: funcionarioLogado });
+      toastSucesso(mensagemSucesso);
+      router.push("/dashboard");
+    },
+    [router],
+  );
+
   const login = useCallback(
     async (email: string, senha: string) => {
       setLoading(true);
@@ -94,20 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           senha,
         });
 
-        const token = data.token;
-        const funcionarioLogado =
-          data.funcionario ?? (token ? extrairFuncionarioDoToken(token) : null);
-
-        if (!token || !funcionarioLogado) {
-          throw new Error("Resposta de autenticação inválida do servidor.");
-        }
-
-        secureLocalStorage.setItem(CHAVE_TOKEN, token);
-        secureLocalStorage.setItem(CHAVE_FUNCIONARIO, funcionarioLogado);
-
-        setSessao({ token, funcionario: funcionarioLogado });
-        toastSucesso("Login realizado com sucesso!");
-        router.push("/dashboard");
+        aplicarSessao(data, "Login realizado com sucesso!");
       } catch (error: unknown) {
         const mensagem =
           error instanceof Error ? error.message : "Erro ao realizar login.";
@@ -116,7 +124,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
       }
     },
-    [router],
+    [aplicarSessao],
+  );
+
+  const loginComGoogle = useCallback(
+    async (idToken: string) => {
+      setLoading(true);
+      setErro(null);
+
+      try {
+        const { data } = await api.post<LoginResponse>("/Autenticacao/google", {
+          idToken,
+        });
+
+        aplicarSessao(data, "Login com Google realizado com sucesso!");
+      } catch (error: unknown) {
+        Erro("Não foi possível entrar com o Google.", error, setErro);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [aplicarSessao],
   );
 
   const logout = useCallback(() => {
@@ -146,9 +174,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       erro,
       login,
+      loginComGoogle,
       logout,
     }),
-    [sessao, hidratado, loading, erro, login, logout],
+    [sessao, hidratado, loading, erro, login, loginComGoogle, logout],
   );
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;

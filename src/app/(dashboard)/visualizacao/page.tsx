@@ -8,10 +8,11 @@ import { normalizarTexto } from "@/utils/formatarTexto";
 import { useAgendamentos } from "@/hooks/useAgendamentos";
 import { obterDadosAgendamento } from "@/utils/agendamento";
 import { useVisualizacao } from "@/context/visualizacaoContext";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import style from "./visualizacao.module.css";
 
 export default function Visualizacao() {
-  const { agendamentos, carregando, erro } = useAgendamentos();
+  const { agendamentos, carregando, erro, recarregar } = useAgendamentos();
   const { termoBusca, apenasHistorico, statusFiltro } = useVisualizacao();
 
   const agendamentosPorData = useMemo(() => {
@@ -91,9 +92,9 @@ export default function Visualizacao() {
     return (
       <Main row className={`${style.container}`}>
         {carregando ? (
-          <h1>Carregando agendamentos...</h1>
+          <EstadoCarregando mensagem="Carregando agendamentos..." />
         ) : erro ? (
-          <h3>{erro}</h3>
+          <EstadoErro mensagem={erro} aoTentarNovamente={recarregar} />
         ) : (
           <h1>
             {temFiltroAtivo

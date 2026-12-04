@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
 import { Erro } from "@/api/domainException";
+import { useState, useEffect, useCallback } from "react";
 import { Agendamento, listarAgendamentoPorId } from "@/api/agendamento";
 
 export function useAgendamento(id: number) {
@@ -8,6 +8,7 @@ export function useAgendamento(id: number) {
   const [agendamento, setAgendamento] = useState<Agendamento | null>(null);
   const [carregando, setCarregando] = useState(idValido);
   const [erro, setErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
     if (!idValido) {
@@ -24,6 +25,7 @@ export function useAgendamento(id: number) {
       })
       .catch((error: unknown) => {
         if (cancelado) return;
+        setAgendamento(null);
         Erro("Agendamento não encontrado.", error, setErro);
       })
       .finally(() => {
@@ -34,11 +36,19 @@ export function useAgendamento(id: number) {
     return () => {
       cancelado = true;
     };
-  }, [id, idValido]);
+  }, [id, idValido, tentativa]);
+
+  const recarregar = useCallback(() => {
+    if (!idValido) return;
+    setCarregando(true);
+    setErro(null);
+    setTentativa((valor) => valor + 1);
+  }, [idValido]);
 
   return {
     agendamento: idValido ? agendamento : null,
     carregando: idValido ? carregando : false,
     erro: idValido ? erro : "ID de agendamento inválido.",
+    recarregar,
   };
 }

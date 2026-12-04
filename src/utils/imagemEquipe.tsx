@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { IMAGEM_FALLBACK, resolverUrlImagem } from "@/api/imagem";
 import { useImagemApi } from "@/hooks/useImagemApi";
+import { IMAGEM_FALLBACK, resolverUrlImagem } from "@/api/imagem";
 
 interface ImagemEquipeProps {
   equipeID?: number | string | null;

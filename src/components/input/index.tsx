@@ -26,6 +26,7 @@ interface BaseInputProps extends Omit<
   errorMessage?: string;
   textarea?: boolean;
   required?: boolean;
+  loading?: boolean;
   maxLength?: number;
   email?: boolean;
   password?: boolean;
@@ -47,6 +48,7 @@ export default function Input({
   error,
   errorMessage,
   required,
+  loading,
   maxLength = 0,
   email,
   password,
@@ -221,13 +223,21 @@ export default function Input({
               defaultValue={defaultValue}
               onChange={handleChange}
               style={{
-                paddingLeft: icon ? 36 : 10,
+                paddingLeft: icon || loading ? 36 : 10,
                 paddingRight: password ? 40 : 10,
                 ...props.style,
               }}
               {...(props as InputHTMLAttributes<HTMLInputElement>)}
             />
-            {icon && <Icon name={icon} size={20} className="icon" />}
+            {loading ? (
+              <Icon
+                name="loading"
+                size={20}
+                className={`icon ${style.loading}`}
+              />
+            ) : (
+              icon && <Icon name={icon} size={20} className="icon" />
+            )}
             {password && (
               <button
                 type="button"

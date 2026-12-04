@@ -5,15 +5,16 @@ import Button from "@/components/button";
 import Pesquisa from "@/components/pesquisa";
 import CardEquipe from "@/components/cards/cardEquipe";
 import { useEquipes } from "@/hooks/useEquipes";
-import { useAgendamentos } from "@/hooks/useAgendamentos";
 import { useRef, useState, useMemo } from "react";
-import { normalizarTexto } from "@/utils/formatarTexto";
 import { OPCOES_STATUS_EQUIPE } from "@/utils/status";
+import { normalizarTexto } from "@/utils/formatarTexto";
+import { useAgendamentos } from "@/hooks/useAgendamentos";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import style from "./equipe.module.css";
 
 export default function Equipes() {
-  const { carregando, equipes = [] } = useEquipes();
-  const { agendamentos } = useAgendamentos();
+  const { carregando, equipes = [], erro, recarregar } = useEquipes();
+  const { agendamentos, erro: erroAgendamentos } = useAgendamentos();
   const [termoPesquisa, setTermoPesquisa] = useState("");
   const [statusSelecionado, setStatusSelecionado] = useState<string>("TODOS");
 
@@ -84,7 +85,9 @@ export default function Equipes() {
         </div>
       </div>
       {carregando ? (
-        <h1>Carregando equipes...</h1>
+        <EstadoCarregando mensagem="Carregando equipes..." />
+      ) : erro ? (
+        <EstadoErro mensagem={erro} aoTentarNovamente={recarregar} />
       ) : (
         <aside
           className={`${style.grid_equipe} gap-6`}
@@ -98,7 +101,7 @@ export default function Equipes() {
               <CardEquipe
                 key={item.equipeID}
                 equipe={item}
-                agendamentos={agendamentos}
+                agendamentos={erroAgendamentos ? undefined : agendamentos}
               />
             ))
           )}

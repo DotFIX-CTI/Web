@@ -7,10 +7,14 @@ import Input from "@/components/input";
 import Button from "@/components/button";
 import { useAuth } from "@/context/authContext";
 import { useRecuperacaoSenha } from "@/hooks/useRecuperacaoSenha";
-import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toastErro } from "@/utils/toast";
+import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 
-export default function Login() {
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
+
+function LoginConteudo() {
   // Navegação das telas
   // 0 = Tela de Login | 1 = Enviar Email | 2 = Inserir Código | 3 = Nova Senha
   const [step, setStep] = useState(0);
@@ -20,7 +24,8 @@ export default function Login() {
   // LOGIN
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
-  const { login, loading, erro, pronto, autenticado } = useAuth();
+  const { login, loginComGoogle, loading, erro, pronto, autenticado } =
+    useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -80,7 +85,7 @@ export default function Login() {
 
         {/* Etapa 0: Tela de Login */}
         {step === 0 && (
-          <article className="card_login gap-4">
+          <article className="card_login gap-2">
             {erro && <div className="error_mensagem">{erro}</div>}
             <form onSubmit={handleSubmit} className="flex_c gap-4">
               <div className="flex_c gap-2">
@@ -122,6 +127,42 @@ export default function Login() {
                 {loading ? "Entrando..." : "Acessar"}
               </Button>
             </form>
+
+            {GOOGLE_CLIENT_ID && (
+              <div className="flex_c gap-2">
+                <div
+                  className="center gap-3 "
+                  style={{ color: "var(--input-icon)" }}
+                >
+                  <hr />
+                  <span className="small_txt">ou</span>
+                  <hr />
+                </div>
+
+                <div
+                  className="center_c"
+                  style={
+                    loading
+                      ? { pointerEvents: "none", opacity: 0.6 }
+                      : undefined
+                  }
+                >
+                  <GoogleLogin
+                    onSuccess={(resposta) => {
+                      if (resposta.credential) {
+                        void loginComGoogle(resposta.credential);
+                      }
+                    }}
+                    onError={() =>
+                      toastErro("Não foi possível concluir o login com Google.")
+                    }
+                    text="continue_with"
+                    shape="pill"
+                    theme="outline"
+                  />
+                </div>
+              </div>
+            )}
           </article>
         )}
 
@@ -255,5 +296,17 @@ export default function Login() {
 
       <Loader className="login_anim" />
     </Main>
+  );
+}
+
+export default function Login() {
+  if (!GOOGLE_CLIENT_ID) {
+    return <LoginConteudo />;
+  }
+
+  return (
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID} locale="pt-BR">
+      <LoginConteudo />
+    </GoogleOAuthProvider>
   );
 }
