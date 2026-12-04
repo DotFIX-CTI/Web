@@ -5,9 +5,10 @@ import Main from "@/utils/main";
 import Loader from "@/utils/loader";
 import Input from "@/components/input";
 import Button from "@/components/button";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/context/authContext";
 import { useRecuperacaoSenha } from "@/hooks/useRecuperacaoSenha";
-import { FormEvent, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FormEvent, useEffect, useState } from "react";
 
 export default function Login() {
   // Navegação das telas
@@ -19,7 +20,14 @@ export default function Login() {
   // LOGIN
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
-  const { login, loading, erro } = useAuth();
+  const { login, loading, erro, pronto, autenticado } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (pronto && autenticado) {
+      router.replace("/dashboard");
+    }
+  }, [pronto, autenticado, router]);
 
   // RECUPERAÇÃO DE SENHA
   const recuperacao = useRecuperacaoSenha();

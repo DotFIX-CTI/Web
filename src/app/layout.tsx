@@ -4,6 +4,7 @@ import DarkMode from "@/utils/darkMode";
 import localFont from "next/font/local";
 import type { Metadata } from "next";
 import { ToastContainer } from "react-toastify";
+import { AuthProvider } from "@/context/authContext";
 
 const minhaFonte = localFont({
   src: "./fonts/Inter.ttf",
@@ -44,8 +45,10 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full flex flex-col">
-        {children}
-        <ToastContainer limit={3} />
+        <AuthProvider>
+          {children}
+          <ToastContainer limit={3} />
+        </AuthProvider>
         <DarkMode />
       </body>
     </html>

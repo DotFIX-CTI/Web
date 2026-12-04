@@ -1,9 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
 import Icon from "@/utils/icon";
 import { Equipe } from "@/api/equipe";
 import { Agendamento } from "@/api/agendamento";
+import { obterSede, SedeDaEmpresa } from "@/api/sede";
 import {
   STATUS,
   resolverClasseStatusAgendamento,
@@ -57,6 +59,53 @@ export default function CardMapa({ agendamento, equipe }: CardMapaProps) {
     Number.isFinite(longitude) &&
     longitude !== 0;
 
+  const [sede, setSede] = useState<SedeDaEmpresa | null>(null);
+  const buscarSede = !agendamento && !temCoordenadas;
+
+  useEffect(() => {
+    if (!buscarSede) return;
+
+    let ativo = true;
+    obterSede()
+      .then((resultado) => {
+        if (ativo) setSede(resultado);
+      })
+      .catch(() => {});
+
+    return () => {
+      ativo = false;
+    };
+  }, [buscarSede]);
+
+  const latitudeSede = Number(sede?.latitude);
+  const longitudeSede = Number(sede?.longitude);
+  const usarSede =
+    buscarSede &&
+    Number.isFinite(latitudeSede) &&
+    latitudeSede !== 0 &&
+    Number.isFinite(longitudeSede) &&
+    longitudeSede !== 0;
+
+  const enderecoSede = usarSede
+    ? [
+        [sede?.logradouro, sede?.numero].filter(Boolean).join(", "),
+        sede?.bairro,
+        [sede?.cidade, sede?.estado].filter(Boolean).join(" - "),
+        sede?.cep,
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : "";
+
+  const latitudeExibida = usarSede ? latitudeSede : latitude;
+  const longitudeExibida = usarSede ? longitudeSede : longitude;
+  const enderecoExibido = usarSede
+    ? enderecoSede
+    : enderecoAgendamento || "Endereço não informado";
+  const tituloExibido = usarSede
+    ? `${tituloLocal ?? "Equipe"} · Sede`
+    : (tituloLocal ?? "Localização");
+
   return (
     <article className="card_mapa">
       <div className={`flex_c gap-2 ${classeStatus}_bg`} style={{ padding: 20 }}>
@@ -80,20 +129,24 @@ export default function CardMapa({ agendamento, equipe }: CardMapaProps) {
 
         <div className="center gap-1 smooth_info">
           <Icon name="local" size={20} />
-          <p>{enderecoAgendamento || "Endereço não informado"}</p>
+          <p>{enderecoExibido}</p>
         </div>
       </div>
 
-      {temCoordenadas ? (
+      {temCoordenadas || usarSede ? (
         <MapaDinamico
-          latitude={latitude}
-          longitude={longitude}
-          tituloPopup={tituloLocal ?? "Localização"}
+          latitude={latitudeExibida}
+          longitude={longitudeExibida}
+          tituloPopup={tituloExibido}
           classeStatus={classeStatus}
         />
       ) : (
         <div className="center_c" style={{ height: "100%", minHeight: 320 }}>
-          <p>Localização não informada.</p>
+          <p>
+            {buscarSede && !sede
+              ? "Carregando localização da sede..."
+              : "Localização não informada."}
+          </p>
         </div>
       )}
     </article>

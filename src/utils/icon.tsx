@@ -514,6 +514,18 @@ const iconMap = {
       />
     </svg>
   ),
+  bell: (
+    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path
+        d="M24 4C15.1634 4 8 11.1634 8 20V27.5L4.6 34.3C3.5 36.5 5.1 39 7.5 39H40.5C42.9 39 44.5 36.5 43.4 34.3L40 27.5V20C40 11.1634 32.8366 4 24 4ZM24 8C30.6274 8 36 13.3726 36 20V28.2L39 34.6H9L12 28.2V20C12 13.3726 17.3726 8 24 8Z"
+        fill="currentColor"
+      />
+      <path
+        d="M18 41C18 44.3137 20.6863 47 24 47C27.3137 47 30 44.3137 30 41H18Z"
+        fill="currentColor"
+      />
+    </svg>
+  ),
 };
 
 export type IconName = keyof typeof iconMap;

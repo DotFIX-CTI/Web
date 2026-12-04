@@ -52,3 +52,12 @@ export function extrairFuncionarioDoToken(token: string): Funcionario | null {
     email,
   };
 }
+
+export function tokenExpirado(token: string): boolean {
+  const payload = decodificarPayload(token);
+  const exp = payload?.exp;
+
+  if (typeof exp !== "number") return false;
+
+  return exp * 1000 <= Date.now();
+}

@@ -5,6 +5,7 @@ const API_URL_PADRAO = "https://localhost:7284/api";
 
 export const CHAVE_TOKEN = "Token";
 export const CHAVE_FUNCIONARIO = "Funcionario";
+export const EVENTO_SESSAO_EXPIRADA = "sessao-expirada";
 
 function resolverBaseUrl(): string {
   const configurada = (process.env.NEXT_PUBLIC_API_URL ?? "").trim();
@@ -55,6 +56,8 @@ api.interceptors.response.use(
       } catch {
         return Promise.reject(error);
       }
+
+      window.dispatchEvent(new Event(EVENTO_SESSAO_EXPIRADA));
     }
 
     return Promise.reject(error);

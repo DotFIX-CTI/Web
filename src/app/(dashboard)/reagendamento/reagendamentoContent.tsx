@@ -12,6 +12,7 @@ import CardSugestao from "@/components/cards/cardSugestao";
 import { useEffect, useMemo, useState } from "react";
 import { useEquipes } from "@/hooks/useEquipes";
 import { useReagendamentos } from "@/hooks/useReagendamentos";
+import { useNotificacoes } from "@/context/notificacoesContext";
 import { toastSucesso, toastErro } from "@/utils/toast";
 import {
   ehMesmoDia,
@@ -78,6 +79,11 @@ export default function ReagendamentoContent({
 }: ReagendamentoContentProps) {
   const { reagendamentos, carregando, confirmar } = useReagendamentos();
   const { equipes } = useEquipes();
+  const { limparPendentes } = useNotificacoes();
+
+  useEffect(() => {
+    limparPendentes();
+  }, [limparPendentes]);
 
   const [selecionadoId, setSelecionadoId] = useState<number | null>(
     typeof idInicial === "number" &&

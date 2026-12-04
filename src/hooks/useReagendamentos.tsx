@@ -1,5 +1,6 @@
 import { Erro } from "@/api/domainException";
 import { useEffect, useState, useCallback } from "react";
+import { EVENTO_REAGENDAMENTO } from "@/context/notificacoesContext";
 import {
   Agendamento,
   ConfirmarReagendamentoDto,
@@ -50,6 +51,15 @@ export function useReagendamentos() {
       setCarregando(false);
     }
   }, []);
+
+  useEffect(() => {
+    const aoSolicitar = () => {
+      void recarregar();
+    };
+
+    window.addEventListener(EVENTO_REAGENDAMENTO, aoSolicitar);
+    return () => window.removeEventListener(EVENTO_REAGENDAMENTO, aoSolicitar);
+  }, [recarregar]);
 
   const confirmar = async (id: number, dados: ConfirmarReagendamentoDto) => {
     try {
