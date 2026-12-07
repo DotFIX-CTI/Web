@@ -2,6 +2,7 @@ import Link from "next/link";
 import Button from "@/components/button";
 import CardData from "@/components/cards/cardData";
 import { Agendamento } from "@/api/agendamento";
+import { montarLinkEmail, montarLinkWhatsapp } from "@/utils/contato";
 import style from "./card.module.css";
 
 interface CardProximoAgendamentoProps {
@@ -13,10 +14,11 @@ export default function CardProximoAgendamento({
   agendamento,
   nomeEquipe,
 }: CardProximoAgendamentoProps) {
-  const temEmail = Boolean(agendamento.emailCliente);
-  const temTelefone = Boolean(agendamento.telefoneCliente);
-
-  const telefoneLimpo = agendamento.telefoneCliente?.replace(/\D/g, "");
+  const linkEmail = montarLinkEmail(agendamento.emailCliente);
+  const linkWhatsapp = montarLinkWhatsapp(
+    agendamento.telefoneCliente,
+    agendamento.nomeCliente,
+  );
 
   return (
     <article className={`center between gap-2 ${style.info}`}>
@@ -32,21 +34,23 @@ export default function CardProximoAgendamento({
         </div>
       </Link>
 
-      {(temEmail || temTelefone) && (
+      {(linkEmail || linkWhatsapp) && (
         <div className={`flex_c ${style.contatos} gap-2`}>
-          {temEmail && (
+          {linkEmail && (
             <Button
               icon="mail"
               noText
-              link={`mailto:${agendamento.emailCliente}`}
+              link={linkEmail}
+              aria-label={`Enviar e-mail para ${agendamento.nomeCliente}`}
             />
           )}
-          {temTelefone && (
+          {linkWhatsapp && (
             <Button
               icon="whatsapp"
               noText
               target="_blank"
-              link={`https://wa.me/55${telefoneLimpo}?text=Olá, ${agendamento.nomeCliente}! Nós da DotFIX queremos entrar em contato com você(s)`}
+              link={linkWhatsapp}
+              aria-label={`Conversar com ${agendamento.nomeCliente} no WhatsApp`}
             />
           )}
         </div>

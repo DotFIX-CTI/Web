@@ -18,6 +18,7 @@ import {
   resolverClasseStatusAgendamento,
   resolverClasseStatusEquipe,
 } from "@/utils/status";
+import { montarLinkEmail, montarLinkWhatsapp } from "@/utils/contato";
 
 const MapaDinamico = dynamic(() => import("@/utils/mapa"), {
   ssr: false,
@@ -93,6 +94,11 @@ export default function CardMapa({ agendamento, equipe }: CardMapaProps) {
   }, [agendamento, equipeId, agendamentosEquipe]);
 
   const local = agendamento ?? agendamentoDaEquipe;
+  const linkEmail = montarLinkEmail(local?.emailCliente);
+  const linkWhatsapp = montarLinkWhatsapp(
+    local?.telefoneCliente,
+    local?.nomeCliente,
+  );
   const enderecoEquipe = equipe?.enderecoAtual?.trim() ?? "";
   const endereco =
     (local ? montarEnderecoCompleto(local) : "") ||
@@ -164,10 +170,32 @@ export default function CardMapa({ agendamento, equipe }: CardMapaProps) {
                   <Icon name="user" size={24} />
                   <h4>{cliente}</h4>
                 </div>
-                <div className="flex gap-2">
-                  <Icon name="mail" size={24} />
-                  <Icon name="whatsapp" size={24} />
-                </div>
+                {(linkEmail || linkWhatsapp) && (
+                  <div className="flex gap-2">
+                    {linkEmail && (
+                      <a
+                        href={linkEmail}
+                        aria-label={`Enviar e-mail para ${cliente}`}
+                        title="Enviar e-mail"
+                        style={{ display: "inline-flex" }}
+                      >
+                        <Icon name="mail" size={24} />
+                      </a>
+                    )}
+                    {linkWhatsapp && (
+                      <a
+                        href={linkWhatsapp}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Conversar com ${cliente} no WhatsApp`}
+                        title="Conversar no WhatsApp"
+                        style={{ display: "inline-flex" }}
+                      >
+                        <Icon name="whatsapp" size={24} />
+                      </a>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>

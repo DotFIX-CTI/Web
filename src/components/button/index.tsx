@@ -63,17 +63,40 @@ export default function Button(props: ButtonProps) {
   };
 
   if (link) {
+    const classNameFinal = `${style.button} ${variantClass} ${className}`;
+    const conteudo = (
+      <>
+        {icon && <Icon name={icon} size={20} />}
+        {children}
+      </>
+    );
+
+    // mailto:, tel:, http(s) etc. precisam de navegação nativa; o Link do
+    // Next só deve tratar rotas internas.
+    if (/^(\/|#|\?)/.test(link)) {
+      return (
+        <Link
+          href={link}
+          className={classNameFinal}
+          style={customStyle}
+          target={target}
+          {...(rest as AnchorHTMLAttributes<HTMLAnchorElement>)}
+        >
+          {conteudo}
+        </Link>
+      );
+    }
+
     return (
-      <Link
+      <a
         href={link}
-        className={`${style.button} ${variantClass} ${className}`}
+        className={classNameFinal}
         style={customStyle}
         target={target}
         {...(rest as AnchorHTMLAttributes<HTMLAnchorElement>)}
       >
-        {icon && <Icon name={icon} size={20} />}
-        {children}
-      </Link>
+        {conteudo}
+      </a>
     );
   }
 
