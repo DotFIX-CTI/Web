@@ -76,16 +76,22 @@ function LoginConteudo() {
     <Main row>
       <Logo height={100} color="var(--logo)" className="logo" />
       <section className="center_c gap-8 relative z-1" style={{ width: 480 }}>
-        {step === 0 && (
-          <div className="center_c">
-            <h2>Acesse sua conta</h2>
-            <p>Entre com suas credenciais corporativas</p>
-          </div>
-        )}
+        {/* Mantidos montados para não reinicializar o Google Identity Services
+            (o GoogleLogin desmontaria e chamaria initialize() de novo a cada
+            troca de etapa). */}
+        <div
+          className="center_c"
+          style={{ display: step === 0 ? undefined : "none" }}
+        >
+          <h2>Acesse sua conta</h2>
+          <p>Entre com suas credenciais corporativas</p>
+        </div>
 
         {/* Etapa 0: Tela de Login */}
-        {step === 0 && (
-          <article className="card_login gap-2">
+        <article
+          className="card_login gap-2"
+          style={{ display: step === 0 ? undefined : "none" }}
+        >
             {erro && <div className="error_mensagem">{erro}</div>}
             <form onSubmit={handleSubmit} className="flex_c gap-4">
               <div className="flex_c gap-2">
@@ -168,7 +174,6 @@ function LoginConteudo() {
               </div>
             )}
           </article>
-        )}
 
         {/* Etapa 1: Inserir Email para Recuperação */}
         {step === 1 && (
