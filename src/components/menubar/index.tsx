@@ -85,24 +85,32 @@ export default function Menubar() {
         <div className={style.icons}>
           <Link
             href="/dashboard"
+            aria-label="Início"
+            aria-current={pathname === "/dashboard" ? "page" : undefined}
             className={`${style.option} ${pathname === "/dashboard" ? style.active : style.inactive}`}
           >
             <Icon name="home" />
           </Link>
           <Link
             href="/equipe"
+            aria-label="Equipe"
+            aria-current={pathname === "/equipe" ? "page" : undefined}
             className={`${style.option} ${pathname === "/equipe" ? style.active : style.inactive}`}
           >
             <Icon name="team" />
           </Link>
           <Link
             href="/agendamento"
+            aria-label="Novo agendamento"
+            aria-current={pathname === "/agendamento" ? "page" : undefined}
             className={`${style.option} ${pathname === "/agendamento" ? style.active : style.inactive}`}
           >
             <Icon name="add" />
           </Link>
           <Link
             href="/visualizacao"
+            aria-label="Visualizar agendamentos"
+            aria-current={isVisualizacao ? "page" : undefined}
             className={`${style.option} ${isVisualizacao ? style.active : style.inactive}`}
           >
             <Icon name="table" />
@@ -175,6 +183,7 @@ export default function Menubar() {
         <div className={style.searchFloating}>
           <Input
             label=""
+            aria-label="Pesquisar agendamentos"
             value={termoBusca}
             onChange={(e) => setTermoBusca(e.target.value)}
             onKeyDown={(e) => {

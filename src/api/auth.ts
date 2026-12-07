@@ -14,7 +14,10 @@ function decodificarPayload(token: string): Record<string, unknown> | null {
 
     const base64 = payloadBase64.replace(/-/g, "+").replace(/_/g, "/");
     const padding = (4 - (base64.length % 4)) % 4;
-    const json = atob(base64 + "=".repeat(padding));
+    const bytes = Uint8Array.from(atob(base64 + "=".repeat(padding)), (char) =>
+      char.charCodeAt(0),
+    );
+    const json = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     const payload: unknown = JSON.parse(json);
 
     if (!payload || typeof payload !== "object" || Array.isArray(payload)) {

@@ -9,6 +9,7 @@ import {
   ClipboardEvent,
   KeyboardEvent,
   useRef,
+  useId,
   ChangeEventHandler,
 } from "react";
 import style from "./input.module.css";
@@ -58,8 +59,20 @@ export default function Input({
   onChange,
   onCodeChange,
   className,
+  id,
   ...props
 }: BaseInputProps) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const errorId = `${inputId}-error`;
+  const ariaInvalid = error ? true : props["aria-invalid"];
+  const ariaDescribedBy =
+    [
+      props["aria-describedby"],
+      error && errorMessage ? errorId : undefined,
+    ]
+      .filter(Boolean)
+      .join(" ") || undefined;
   const [verSenha, setVerSenha] = useState(false);
 
   const [internalLength, setInternalLength] = useState(() => {
@@ -147,7 +160,7 @@ export default function Input({
   return code ? (
     <div className={`container ${error ? "error" : ""}`}>
       {label && (
-        <label htmlFor={label} className="label">
+        <label htmlFor={inputId} className="label">
           {labelIcon && <Icon name={labelIcon} size={20} />}
           {label} {required && "*"}
         </label>
@@ -159,7 +172,7 @@ export default function Input({
             ref={(el) => {
               codeInputRefs.current[index] = el;
             }}
-            id={label ? `${label}-${index}` : undefined}
+            id={index === 0 ? inputId : `${inputId}-${index}`}
             value={codeDigits[index]}
             onChange={(e) => handleCodeChange(e, index)}
             onKeyDown={(e) => handleCodeKeyDown(e, index)}
@@ -171,17 +184,21 @@ export default function Input({
             style={{ textAlign: "center", fontSize: "1.5rem", fontWeight: 500 }}
             {...(required && { required })}
             {...(props as InputHTMLAttributes<HTMLInputElement>)}
+            aria-invalid={ariaInvalid}
+            aria-describedby={ariaDescribedBy}
           />
         ))}
       </div>
       {error && errorMessage && (
-        <span className="input_mensagem">{errorMessage}</span>
+        <span id={errorId} className="input_mensagem">
+          {errorMessage}
+        </span>
       )}
     </div>
   ) : (
     <div className={`container ${error ? style.error : ""}`}>
       {label && (
-        <label htmlFor={label} className="label">
+        <label htmlFor={inputId} className="label">
           {labelIcon && <Icon name={labelIcon} size={20} />}
           {label} {required && "*"}
         </label>
@@ -196,18 +213,22 @@ export default function Input({
       >
         {textarea ? (
           <textarea
-            id={label}
+            id={inputId}
+            required={required}
             placeholder={placeholder}
             maxLength={maxLength > 0 ? maxLength : undefined}
             value={value}
             defaultValue={defaultValue}
             onChange={handleChange}
             {...(props as TextareaHTMLAttributes<HTMLTextAreaElement>)}
+            aria-invalid={ariaInvalid}
+            aria-describedby={ariaDescribedBy}
           />
         ) : (
           <>
             <input
-              id={label}
+              id={inputId}
+              required={required}
               type={
                 password
                   ? verSenha
@@ -228,6 +249,8 @@ export default function Input({
                 ...props.style,
               }}
               {...(props as InputHTMLAttributes<HTMLInputElement>)}
+              aria-invalid={ariaInvalid}
+              aria-describedby={ariaDescribedBy}
             />
             {loading ? (
               <Icon
@@ -242,6 +265,8 @@ export default function Input({
               <button
                 type="button"
                 onClick={() => setVerSenha(!verSenha)}
+                aria-label={verSenha ? "Ocultar senha" : "Mostrar senha"}
+                aria-pressed={verSenha}
                 className={style.password}
               >
                 {verSenha ? (
@@ -257,7 +282,9 @@ export default function Input({
 
       <div className={`flex between ${style.footer}`}>
         {error && errorMessage ? (
-          <span className="input_mensagem">{errorMessage}</span>
+          <span id={errorId} className="input_mensagem">
+            {errorMessage}
+          </span>
         ) : (
           <span />
         )}

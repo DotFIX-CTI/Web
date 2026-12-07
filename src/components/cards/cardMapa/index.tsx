@@ -1,11 +1,18 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Icon from "@/utils/icon";
 import { Equipe } from "@/api/equipe";
-import { Agendamento } from "@/api/agendamento";
+import {
+  Agendamento,
+  listarAgendamentosPorEquipe,
+} from "@/api/agendamento";
 import { obterSede, SedeDaEmpresa } from "@/api/sede";
+import {
+  obterAgendamentoEmAtendimento,
+  obterProximoAgendamento,
+} from "@/utils/localEquipe";
 import {
   STATUS,
   resolverClasseStatusAgendamento,
@@ -26,6 +33,19 @@ interface CardMapaProps {
   equipe?: Equipe;
 }
 
+function montarEnderecoCompleto(agendamento: Agendamento): string {
+  return [
+    [agendamento.logradouro, agendamento.numero]
+      .filter(Boolean)
+      .join(", "),
+    agendamento.bairro,
+    [agendamento.cidade, agendamento.estado].filter(Boolean).join(" - "),
+    agendamento.cep,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
 export default function CardMapa({ agendamento, equipe }: CardMapaProps) {
   const classeStatus = agendamento
     ? resolverClasseStatusAgendamento(agendamento)
@@ -35,24 +55,52 @@ export default function CardMapa({ agendamento, equipe }: CardMapaProps) {
 
   const tituloLocal = agendamento?.nomeServico ?? equipe?.nomeEquipe;
   const cliente = agendamento?.nomeCliente;
+
+  const equipeId = equipe?.equipeID;
+  const [agendamentosEquipe, setAgendamentosEquipe] = useState<Agendamento[]>(
+    [],
+  );
+
+  useEffect(() => {
+    if (agendamento || equipeId == null) return;
+
+    let cancelado = false;
+
+    listarAgendamentosPorEquipe(equipeId)
+      .then((lista) => {
+        if (cancelado) return;
+        setAgendamentosEquipe(Array.isArray(lista) ? lista : []);
+      })
+      .catch(() => {
+        if (cancelado) return;
+        setAgendamentosEquipe([]);
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [agendamento, equipeId]);
+
+  // Sem local puxado para a equipe, usa o atendimento em andamento hoje ou
+  // o próximo agendamento que ela vai atender.
+  const agendamentoDaEquipe = useMemo(() => {
+    if (agendamento || equipeId == null) return null;
+
+    return (
+      obterAgendamentoEmAtendimento(agendamentosEquipe) ??
+      obterProximoAgendamento(agendamentosEquipe)
+    );
+  }, [agendamento, equipeId, agendamentosEquipe]);
+
+  const local = agendamento ?? agendamentoDaEquipe;
+  const enderecoEquipe = equipe?.enderecoAtual?.trim() ?? "";
   const endereco =
-    equipe?.enderecoAtual?.trim() || "Endereço não informado";
+    (local ? montarEnderecoCompleto(local) : "") ||
+    enderecoEquipe ||
+    "Endereço não informado";
 
-  const enderecoAgendamento = agendamento
-    ? [
-        [agendamento.logradouro, agendamento.numero]
-          .filter(Boolean)
-          .join(", "),
-        agendamento.bairro,
-        [agendamento.cidade, agendamento.estado].filter(Boolean).join(" - "),
-        agendamento.cep,
-      ]
-        .filter(Boolean)
-        .join(", ")
-    : endereco;
-
-  const latitude = Number(agendamento?.latitude ?? equipe?.latitude);
-  const longitude = Number(agendamento?.longitude ?? equipe?.longitude);
+  const latitude = Number(local?.latitude ?? equipe?.latitude);
+  const longitude = Number(local?.longitude ?? equipe?.longitude);
   const temCoordenadas =
     Number.isFinite(latitude) &&
     latitude !== 0 &&
@@ -99,9 +147,7 @@ export default function CardMapa({ agendamento, equipe }: CardMapaProps) {
 
   const latitudeExibida = usarSede ? latitudeSede : latitude;
   const longitudeExibida = usarSede ? longitudeSede : longitude;
-  const enderecoExibido = usarSede
-    ? enderecoSede
-    : enderecoAgendamento || "Endereço não informado";
+  const enderecoExibido = usarSede ? enderecoSede : endereco;
   const tituloExibido = usarSede
     ? `${tituloLocal ?? "Equipe"} · Sede`
     : (tituloLocal ?? "Localização");

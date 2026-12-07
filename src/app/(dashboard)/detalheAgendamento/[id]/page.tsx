@@ -103,7 +103,7 @@ export default function DetalheAgendamento() {
               aoTentarNovamente={recarregarEquipe}
             />
           ) : equipe ? (
-            <CardEquipe equipe={equipe} agendamentos={[agendamento]} />
+            <CardEquipe equipe={equipe} />
           ) : (
             <p>Equipe não encontrada.</p>
           )}

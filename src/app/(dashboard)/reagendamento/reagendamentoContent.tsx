@@ -125,13 +125,13 @@ export default function ReagendamentoContent({
 
   const agendamentoAtivo = useMemo(() => {
     if (selecionadoId) {
-      const encontrado = reagendamentos.find(
+      const encontrado = reagendamentosFiltrados.find(
         (a) => a.agendamentoID === selecionadoId,
       );
       if (encontrado) return encontrado;
     }
-    return reagendamentosFiltrados[0] || reagendamentos[0] || null;
-  }, [selecionadoId, reagendamentos, reagendamentosFiltrados]);
+    return reagendamentosFiltrados[0] ?? null;
+  }, [selecionadoId, reagendamentosFiltrados]);
 
   const dadosAtivos = useMemo(() => {
     if (!agendamentoAtivo) return null;
@@ -584,8 +584,16 @@ export default function ReagendamentoContent({
           </article>
         ) : (
           <article className="card center_c gap-4">
-            <h2>Nenhum reagendamento pendente</h2>
-            <p>Não há solicitações de reagendamento aguardando validação.</p>
+            <h2>
+              {reagendamentos.length > 0
+                ? "Nenhum reagendamento encontrado"
+                : "Nenhum reagendamento pendente"}
+            </h2>
+            <p>
+              {reagendamentos.length > 0
+                ? "Ajuste a busca para selecionar um atendimento."
+                : "Não há solicitações de reagendamento aguardando validação."}
+            </p>
           </article>
         )}
 

@@ -93,6 +93,8 @@ function LoginConteudo() {
                   icon="email"
                   label="E-mail"
                   type="email"
+                  autoComplete="username"
+                  required
                   placeholder="email@email.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -103,6 +105,8 @@ function LoginConteudo() {
                     label="Senha"
                     placeholder="*******"
                     password
+                    autoComplete="current-password"
+                    required
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
                   />

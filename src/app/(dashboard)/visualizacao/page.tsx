@@ -2,7 +2,13 @@
 
 import Main from "@/utils/main";
 import Card from "@/components/cards/card";
-import { useMemo } from "react";
+import {
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { Agendamento } from "@/api/agendamento";
 import { normalizarTexto } from "@/utils/formatarTexto";
 import { useAgendamentos } from "@/hooks/useAgendamentos";
@@ -11,9 +17,88 @@ import { useVisualizacao } from "@/context/visualizacaoContext";
 import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import style from "./visualizacao.module.css";
 
+const LIMIAR_ARRASTO = 5;
+
 export default function Visualizacao() {
   const { agendamentos, carregando, erro, recarregar } = useAgendamentos();
   const { termoBusca, apenasHistorico, statusFiltro } = useVisualizacao();
+
+  const quadroRef = useRef<HTMLElement>(null);
+  const arrastoRef = useRef<{
+    ativo: boolean;
+    inicioX: number;
+    inicioY: number;
+    scrollInicial: number;
+  } | null>(null);
+  const suprimirCliqueRef = useRef(false);
+  const [arrastando, setArrastando] = useState(false);
+
+  function aoPressionar(evento: ReactPointerEvent<HTMLElement>) {
+    if (evento.pointerType !== "mouse" || evento.button !== 0) return;
+
+    const quadro = quadroRef.current;
+    if (!quadro) return;
+
+    arrastoRef.current = {
+      ativo: false,
+      inicioX: evento.clientX,
+      inicioY: evento.clientY,
+      scrollInicial: quadro.scrollLeft,
+    };
+  }
+
+  function aoMover(evento: ReactPointerEvent<HTMLElement>) {
+    const arrasto = arrastoRef.current;
+    const quadro = quadroRef.current;
+    if (!arrasto || !quadro) return;
+
+    const deslocamentoX = evento.clientX - arrasto.inicioX;
+    const deslocamentoY = evento.clientY - arrasto.inicioY;
+
+    if (!arrasto.ativo) {
+      if (Math.hypot(deslocamentoX, deslocamentoY) < LIMIAR_ARRASTO) return;
+
+      arrasto.ativo = true;
+      quadro.setPointerCapture(evento.pointerId);
+      setArrastando(true);
+    }
+
+    evento.preventDefault();
+    quadro.scrollLeft = arrasto.scrollInicial - deslocamentoX;
+  }
+
+  function finalizarArrasto(evento: ReactPointerEvent<HTMLElement>) {
+    const arrasto = arrastoRef.current;
+    arrastoRef.current = null;
+    if (!arrasto?.ativo) return;
+
+    // O clique disparado logo após o arrasto não deve abrir o agendamento.
+    suprimirCliqueRef.current = true;
+    window.setTimeout(() => {
+      suprimirCliqueRef.current = false;
+    }, 0);
+
+    const quadro = quadroRef.current;
+    if (quadro?.hasPointerCapture(evento.pointerId)) {
+      quadro.releasePointerCapture(evento.pointerId);
+    }
+
+    setArrastando(false);
+  }
+
+  function aoSairDoQuadro() {
+    if (arrastoRef.current && !arrastoRef.current.ativo) {
+      arrastoRef.current = null;
+    }
+  }
+
+  function aoClicar(evento: ReactMouseEvent<HTMLElement>) {
+    if (!suprimirCliqueRef.current) return;
+
+    evento.preventDefault();
+    evento.stopPropagation();
+  }
+
 
   const agendamentosPorData = useMemo(() => {
     const busca = normalizarTexto(termoBusca);
@@ -108,7 +193,17 @@ export default function Visualizacao() {
 
   return (
     <Main className={`${style.container}`}>
-      <aside className={style.visualizacao}>
+      <aside
+        ref={quadroRef}
+        className={`${style.visualizacao} ${arrastando ? style.arrastando : ""}`}
+        onPointerDown={aoPressionar}
+        onPointerMove={aoMover}
+        onPointerUp={finalizarArrasto}
+        onPointerCancel={finalizarArrasto}
+        onPointerLeave={aoSairDoQuadro}
+        onClickCapture={aoClicar}
+        onDragStart={(evento) => evento.preventDefault()}
+      >
         {secoes.map(([data, listaDoDia]) => (
           <div className={style.secao} key={data}>
             <h2 className={style.data}>{data}</h2>

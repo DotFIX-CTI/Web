@@ -10,48 +10,89 @@ function normalizarStatus(agendamento: Agendamento): string {
     .trim();
 }
 
-function montarEndereco(agendamento: Agendamento): string {
+export function montarEnderecoAgendamento(agendamento: Agendamento): string {
+  const logradouro = agendamento.logradouro?.trim() ?? "";
   const numero = agendamento.numero?.trim();
   const complemento = agendamento.complemento?.trim();
+  const bairro = agendamento.bairro?.trim() ?? "";
 
-  return `${agendamento.logradouro?.trim() ?? ""}${
-    numero ? `, ${numero}` : ""
-  }${complemento ? ` - ${complemento}` : ""} - ${
-    agendamento.bairro?.trim() ?? ""
+  const rua = `${logradouro}${numero ? `, ${numero}` : ""}${
+    complemento ? ` - ${complemento}` : ""
   }`;
+
+  return [rua, bairro].filter(Boolean).join(" - ");
+}
+
+function inicioEmMs(agendamento: Agendamento): number | null {
+  if (normalizarStatus(agendamento) === "cancelado") return null;
+
+  const inicio = formatarDataLocal(agendamento.dataAgendamento);
+  return Number.isNaN(inicio.getTime()) ? null : inicio.getTime();
 }
 
 /**
- * Local atual da equipe: endereço do atendimento mais recente que já começou hoje.
- * Sem atendimento iniciado, mantém o valor calculado pela API (último
- * atendimento concluído hoje ou a sede).
+ * Atendimento mais recente que já começou hoje: onde a equipe está agora.
+ */
+export function obterAgendamentoEmAtendimento(
+  agendamentos: Agendamento[],
+  agora: Date = new Date(),
+): Agendamento | null {
+  const agoraMs = agora.getTime();
+  let referencia: { agendamento: Agendamento; inicio: number } | null = null;
+
+  for (const agendamento of agendamentos) {
+    const inicioMs = inicioEmMs(agendamento);
+    if (inicioMs === null || inicioMs > agoraMs) continue;
+    if (!ehMesmoDia(new Date(inicioMs), agora)) continue;
+
+    if (!referencia || inicioMs > referencia.inicio) {
+      referencia = { agendamento, inicio: inicioMs };
+    }
+  }
+
+  return referencia?.agendamento ?? null;
+}
+
+/**
+ * Próximo atendimento que a equipe ainda vai realizar (o mais próximo).
+ */
+export function obterProximoAgendamento(
+  agendamentos: Agendamento[],
+  agora: Date = new Date(),
+): Agendamento | null {
+  const agoraMs = agora.getTime();
+  let referencia: { agendamento: Agendamento; inicio: number } | null = null;
+
+  for (const agendamento of agendamentos) {
+    const inicioMs = inicioEmMs(agendamento);
+    if (inicioMs === null || inicioMs <= agoraMs) continue;
+
+    if (!referencia || inicioMs < referencia.inicio) {
+      referencia = { agendamento, inicio: inicioMs };
+    }
+  }
+
+  return referencia?.agendamento ?? null;
+}
+
+/**
+ * Local atual da equipe: endereço do atendimento em andamento hoje; sem
+ * atendimento iniciado, o próximo atendimento que a equipe vai atender;
+ * por fim, o valor calculado pela API (último concluído ou a sede).
  */
 export function obterLocalAtualEquipe(
   equipe: Equipe,
   agendamentos: Agendamento[],
 ): string {
-  const enderecoPadrao =
-    equipe.enderecoAtual?.trim() || "Endereço não informado";
   const agora = new Date();
-  const agoraMs = agora.getTime();
+  const referencia =
+    obterAgendamentoEmAtendimento(agendamentos, agora) ??
+    obterProximoAgendamento(agendamentos, agora);
 
-  const iniciados = agendamentos
-    .map((agendamento) => ({
-      agendamento,
-      inicio: formatarDataLocal(agendamento.dataAgendamento),
-    }))
-    .filter(
-      ({ agendamento, inicio }) =>
-        normalizarStatus(agendamento) !== "cancelado" &&
-        !Number.isNaN(inicio.getTime()) &&
-        ehMesmoDia(inicio, agora) &&
-        inicio.getTime() <= agoraMs,
-    )
-    .sort((a, b) => a.inicio.getTime() - b.inicio.getTime());
+  if (referencia) {
+    const endereco = montarEnderecoAgendamento(referencia);
+    if (endereco) return endereco;
+  }
 
-  const referencia = iniciados[iniciados.length - 1];
-  if (!referencia) return enderecoPadrao;
-
-  const endereco = montarEndereco(referencia.agendamento).trim();
-  return endereco || enderecoPadrao;
+  return equipe.enderecoAtual?.trim() || "Endereço não informado";
 }

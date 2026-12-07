@@ -21,6 +21,16 @@
   align-items: stretch;
   overflow-x: auto;
   overflow-y: hidden;
+  cursor: grab;
+}
+
+.arrastando {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.arrastando * {
+  cursor: grabbing;
 }
 
 .visualizacao::-webkit-scrollbar {
@@ -74,6 +84,7 @@
     flex-direction: column;
     overflow-x: hidden;
     overflow-y: auto;
+    cursor: auto;
   }
 
   .secao {
