@@ -243,6 +243,7 @@ function FormularioEquipe({ idEdicao, equipe }: FormularioEquipeProps) {
                   <div className="flex center gap-2">
                     <ImagemFuncionario
                       funcionarioID={funcionario1.funcionarioID}
+                      imgUrl={funcionario1.imgUrl}
                       nome={funcionario1.nome}
                       size={40}
                       className="user"
@@ -278,6 +279,7 @@ function FormularioEquipe({ idEdicao, equipe }: FormularioEquipeProps) {
                   <div className="flex center gap-2">
                     <ImagemFuncionario
                       funcionarioID={funcionario2.funcionarioID}
+                      imgUrl={funcionario2.imgUrl}
                       nome={funcionario2.nome}
                       size={40}
                       className="user"
@@ -382,6 +384,7 @@ function FormularioEquipe({ idEdicao, equipe }: FormularioEquipeProps) {
                     <div className="flex center gap-2">
                       <ImagemFuncionario
                         funcionarioID={funcionario.funcionarioID}
+                        imgUrl={funcionario.imgUrl}
                         nome={funcionario.nome}
                         size={40}
                         className="user"

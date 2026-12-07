@@ -316,8 +316,10 @@
     overflow: hidden;
     aspect-ratio: 1/1;
     border: 1px solid var(--white);
+    background-size: contain;
+    object-fit: cover;
+    flex-shrink: 0;
   }
-
   .edit {
     position: absolute;
     top: 0;
