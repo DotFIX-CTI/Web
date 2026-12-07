@@ -1,5 +1,5 @@
-import { Slide, toast, ToastOptions } from "react-toastify";
 import Icon from "./icon";
+import { Slide, toast, ToastOptions } from "react-toastify";
 
 const defaultOptions: ToastOptions = {
   position: "bottom-right",
@@ -17,6 +17,12 @@ export const toastSucesso = (msg: string) =>
 
 export const toastErro = (msg: string) =>
   toast.error(msg, {
+    ...defaultOptions,
+    icon: <Icon name="cancel" />,
+  });
+
+export const toastInfo = (msg: string) =>
+  toast.info(msg, {
     ...defaultOptions,
     icon: <Icon name="info" />,
   });

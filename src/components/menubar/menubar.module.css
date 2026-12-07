@@ -3,12 +3,12 @@
   position: fixed;
   top: 37.5vh;
   left: 0;
-  border-radius: 0 20px 20px 0;
-  width: 48px;
+  border-radius: 0 var(--size2) var(--size2) 0;
+  width: var(--size12);
   display: grid;
   grid-template-rows: auto 0fr;
   overflow: hidden;
-  z-index: 10;
+  z-index: 10000;
   transition:
     border 0.35s ease,
     grid-template-rows 0.35s ease,
@@ -18,7 +18,7 @@
 .menubarExtended {
   grid-template-rows: auto 1fr;
   border-radius: 0;
-  padding-bottom: 12px;
+  padding-bottom: var(--size3);
 }
 
 .option {
@@ -26,8 +26,8 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  width: 48px;
-  height: 48px;
+  width: var(--size12);
+  height: var(--size12);
   transition:
     background-color 0.15s ease,
     opacity 0.15s ease;
@@ -39,11 +39,19 @@
 }
 
 .inactive:hover {
-  background-color: var(--primary-surface);
-  opacity: 0.8;
+  background-color: color-mix(
+    in srgb,
+    var(--primary-surface) 100%,
+    var(--primary) 100%
+  );
 }
 
 .active {
+  color: var(--primary);
+  background: var(--surface);
+}
+
+.option.active {
   color: var(--primary);
   background: var(--surface);
 }
@@ -78,5 +86,162 @@
   background-color: var(--white);
   border: none;
   border-radius: 2px;
-  margin: 12px 0;
+  margin: var(--size3) 0;
+}
+
+@keyframes slideInSearch {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.filterFloating {
+  position: fixed;
+  left: var(--size12);
+  top: calc(37.5vh + 210px);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 280px;
+  padding: var(--size4);
+  border-radius: 0 var(--size3) var(--size3) 0;
+  background-color: var(--primary-surface);
+  border: 2px solid var(--primary);
+  animation: slideInSearch 0.2s ease forwards;
+}
+
+.filterChip {
+  border: none;
+  padding: var(--size1) 10px;
+  border-radius: var(--size3);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  opacity: 0.75;
+  transition:
+    opacity 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.filterChip:hover {
+  opacity: 0.95;
+}
+
+.filterChipActive {
+  opacity: 1;
+  box-shadow: 0 0 0 2px currentColor;
+}
+
+.searchFloating {
+  width: 300px;
+  padding: var(--size6);
+  padding-right: var(--size6);
+  border-top: 2px solid transparent;
+  border-bottom: 2px solid transparent;
+  border-radius: 0 var(--size3) var(--size3) 0;
+  background-color: transparent;
+  background-image:
+    linear-gradient(to right, var(--primary-surface), transparent),
+    linear-gradient(to right, var(--primary), transparent 85%),
+    linear-gradient(to right, var(--primary), transparent 85%);
+  background-origin: padding-box, border-box, border-box;
+  background-clip: padding-box, border-box, border-box;
+  background-position:
+    0 0,
+    0 0,
+    0 100%;
+  background-size:
+    100% 100%,
+    100% 2px,
+    100% 2px;
+  background-repeat: no-repeat;
+  position: fixed;
+  left: var(--size12);
+  top: calc(37.5vh + 266px);
+  z-index: 20;
+  pointer-events: none;
+  animation: slideInSearch 0.2s ease forwards;
+}
+
+.searchFloating > * {
+  pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+  .menubar {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: var(--size14);
+    border-radius: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+  }
+
+  .menubarExtended {
+    padding-bottom: 0;
+    padding-right: var(--size2);
+  }
+
+  .icons {
+    flex-direction: row;
+    justify-content: space-around;
+    height: 100%;
+  }
+
+  .extraContainer {
+    flex-direction: row;
+    width: auto;
+    height: 100%;
+    opacity: 1;
+    gap: var(--size1);
+    flex-shrink: 0;
+  }
+
+  .menubar hr {
+    width: 2px;
+    height: 60%;
+    margin: 0 var(--size2);
+  }
+
+  .option {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .filterFloating {
+    left: var(--size3);
+    right: var(--size3);
+    max-width: none;
+    top: auto;
+    bottom: var(--size16);
+    border-radius: var(--size3);
+    z-index: 30;
+  }
+
+  .searchFloating {
+    left: var(--size3);
+    right: var(--size3);
+    width: auto;
+    top: auto;
+    bottom: var(--size16);
+    border-radius: var(--size3);
+    padding: var(--size6);
+    background-image: none;
+    background-color: var(--primary-surface);
+    border: 2px solid var(--primary);
+    z-index: 30;
+  }
 }

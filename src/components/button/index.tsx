@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Icon, { IconName } from "@/utils/icon";
 import {
   ReactNode,
@@ -6,7 +7,6 @@ import {
   CSSProperties,
 } from "react";
 import style from "./button.module.css";
-import Link from "next/link";
 
 export type ButtonVariant = "default" | "secondary" | "attention" | "logout";
 
@@ -20,15 +20,14 @@ type BaseProps = {
   fullWidth?: boolean;
   loading?: boolean;
   disabled?: boolean;
+  target?: string;
 };
 
-// Botão Comum
 type ButtonAsButton = BaseProps &
   ButtonHTMLAttributes<HTMLButtonElement> & {
     link?: undefined;
   };
 
-// Botão Link
 type ButtonAsLink = BaseProps &
   AnchorHTMLAttributes<HTMLAnchorElement> & {
     link: string;
@@ -48,13 +47,18 @@ export default function Button(props: ButtonProps) {
     fullWidth,
     loading,
     disabled,
+    target,
     ...rest
   } = props;
 
   const variantClass = style[variant] || style.default;
 
   const customStyle: CSSProperties = {
-    ...(fullWidth ? { width: "100%" } : { width: noText ? 40 : 160 }),
+    ...(fullWidth
+      ? { width: "100%" }
+      : noText
+        ? { width: 40, padding: 0 }
+        : { width: "fit-content" }),
     ...(reverse && { flexDirection: "row-reverse" }),
   };
 
@@ -64,6 +68,7 @@ export default function Button(props: ButtonProps) {
         href={link}
         className={`${style.button} ${variantClass} ${className}`}
         style={customStyle}
+        target={target}
         {...(rest as AnchorHTMLAttributes<HTMLAnchorElement>)}
       >
         {icon && <Icon name={icon} size={20} />}
@@ -82,7 +87,7 @@ export default function Button(props: ButtonProps) {
       <Icon
         name={loading ? "loading" : icon}
         size={20}
-        className={loading ? style.loading_btn : ""}
+        className={loading ? style.loading_botao : ""}
       />
       {children}
     </button>

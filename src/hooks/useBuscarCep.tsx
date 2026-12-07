@@ -1,80 +1,128 @@
 "use client";
 
-import { useState, ChangeEvent } from "react";
 import axios from "axios";
+import { Erro } from "@/api/domainException";
+import { useState, ChangeEvent, useCallback, useEffect, useRef } from "react";
 
-export function useBuscarCep() {
-  const [cep, setCep] = useState("");
-  const [endereco, setEndereco] = useState({
-    estado: "",
-    rua: "",
-    bairro: "",
-    cidade: "",
-    complemento: "",
-    numero: "",
-  });
+export interface EnderecoCep {
+  estado: string;
+  rua: string;
+  bairro: string;
+  cidade: string;
+  complemento: string;
+  numero: string;
+}
+
+interface UseBuscarCepOptions {
+  cepInicial?: string | null;
+  enderecoInicial?: Partial<EnderecoCep> | null;
+}
+
+function formatarCep(valor: string): string {
+  const digitos = valor.replace(/\D/g, "").slice(0, 8);
+  return digitos.length > 5
+    ? digitos.replace(/^(\d{5})(\d)/, "$1-$2")
+    : digitos;
+}
+
+function montarEnderecoInicial(
+  endereco?: Partial<EnderecoCep> | null,
+): EnderecoCep {
+  return {
+    estado: (endereco?.estado ?? "").toUpperCase(),
+    rua: endereco?.rua ?? "",
+    bairro: endereco?.bairro ?? "",
+    cidade: endereco?.cidade ?? "",
+    complemento: endereco?.complemento ?? "",
+    numero: endereco?.numero ?? "",
+  };
+}
+
+export function useBuscarCep(opcoes: UseBuscarCepOptions = {}) {
+  const [cep, setCep] = useState(() => formatarCep(opcoes.cepInicial ?? ""));
+  const [endereco, setEndereco] = useState<EnderecoCep>(() =>
+    montarEnderecoInicial(opcoes.enderecoInicial),
+  );
   const [loadingCep, setLoadingCep] = useState(false);
-  const [erroCep, setErroCep] = useState("");
+  const [erro, setErro] = useState("");
+  const consultaAtual = useRef(0);
 
-  async function buscarCep(valorCep: string) {
+  useEffect(() => () => {
+    consultaAtual.current += 1;
+  }, []);
+
+  const buscarCep = useCallback(async (valorCep: string) => {
+    const consulta = ++consultaAtual.current;
     const cleanCep = valorCep.replace(/\D/g, "");
-    if (cleanCep.length !== 8) return;
+    if (cleanCep.length !== 8) {
+      setLoadingCep(false);
+      return;
+    }
 
     setLoadingCep(true);
-    setErroCep("");
+    setErro("");
 
     try {
-      // Axios
       const response = await axios.get(
         `https://viacep.com.br/ws/${cleanCep}/json/`,
       );
+      if (consulta !== consultaAtual.current) return;
       const data = response.data;
 
       if (data.erro) {
-        setErroCep("CEP não encontrado.");
+        Erro("CEP não encontrado.", undefined, setErro);
         return;
       }
 
       setEndereco((prev) => ({
         ...prev,
-        estado: data.uf ? data.uf.toUpperCase() : "",
+        estado: data.uf ? data.uf.trim().toUpperCase() : "",
         rua: data.logradouro || "",
         bairro: data.bairro || "",
         cidade: data.localidade || "",
         complemento: data.complemento || prev.complemento,
       }));
-    } catch (err) {
-      setErroCep("Erro ao consultar o CEP.");
+    } catch (error: unknown) {
+      if (consulta !== consultaAtual.current) return;
+      Erro("Erro ao consultar o CEP.", error, setErro);
     } finally {
-      setLoadingCep(false);
+      if (consulta === consultaAtual.current) setLoadingCep(false);
     }
-  }
+  }, []);
 
-  function handleCepChange(
-    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) {
-    let valor = e.target.value.replace(/\D/g, "");
-    if (valor.length > 5) {
-      valor = valor.replace(/^(\d{5})(\d)/, "$1-$2");
-    }
-    setCep(valor);
-    if (erroCep) setErroCep("");
+  const definirCep = useCallback((valor: string) => {
+    consultaAtual.current += 1;
+    setCep(formatarCep(valor));
+    setErro("");
+    setLoadingCep(false);
+  }, []);
 
-    if (valor.replace(/\D/g, "").length === 8) {
-      buscarCep(valor);
-    }
-  }
+  const handleCepChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const valor = formatarCep(e.target.value);
+      definirCep(valor);
 
-  function handleEnderecoChange(campo: keyof typeof endereco, valor: string) {
-    setEndereco((prev) => ({ ...prev, [campo]: valor }));
-  }
+      if (valor.replace(/\D/g, "").length === 8) {
+        void buscarCep(valor);
+      }
+    },
+    [buscarCep, definirCep],
+  );
+
+  const handleEnderecoChange = useCallback(
+    (campo: keyof EnderecoCep, valor: string) => {
+      setEndereco((prev) => ({ ...prev, [campo]: valor }));
+    },
+    [],
+  );
 
   return {
     cep,
     endereco,
     loadingCep,
-    erroCep,
+    erro,
     buscarCep,
+    definirCep,
     handleCepChange,
     handleEnderecoChange,
   };

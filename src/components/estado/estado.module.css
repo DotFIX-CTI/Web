@@ -1,0 +1,23 @@
+.estado {
+  width: 100%;
+  padding: var(--size8) var(--size4);
+  text-align: center;
+}
+
+.estado p {
+  max-width: 480px;
+}
+
+.spinner {
+  animation: spinEstado 1s linear infinite;
+  color: var(--primary);
+}
+
+@keyframes spinEstado {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

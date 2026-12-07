@@ -1,12 +1,16 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import Image from "next/image";
 import Icon, { IconName } from "@/utils/icon";
+import { useState, useRef, useEffect, useMemo } from "react";
 import style from "./select.module.css";
+
+const FALLBACK_AVATAR = "/img/user.png";
 
 export interface Option {
   label: string;
   value: string;
+  imagem?: string;
 }
 
 interface SelectProps {
@@ -19,6 +23,33 @@ interface SelectProps {
   errorMessage?: string;
   required?: boolean;
   placeholder?: string;
+}
+
+function OptionAvatar({ src, alt }: { src?: string; alt: string }) {
+  const resolvido = src && src.trim() ? src.trim() : FALLBACK_AVATAR;
+  const [estado, setEstado] = useState({ origem: src, atual: resolvido });
+
+  if (estado.origem !== src) {
+    setEstado({ origem: src, atual: resolvido });
+  }
+
+  return (
+    <Image
+      src={estado.atual}
+      alt={alt}
+      width={22}
+      height={22}
+      className={style.optionAvatar}
+      unoptimized
+      onError={() => {
+        setEstado((prev) =>
+          prev.atual === FALLBACK_AVATAR
+            ? prev
+            : { ...prev, atual: FALLBACK_AVATAR },
+        );
+      }}
+    />
+  );
 }
 
 export default function Select({
@@ -34,17 +65,19 @@ export default function Select({
 }: SelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isDropUp, setIsDropUp] = useState(false);
-  const [selectedOption, setSelectedOption] = useState<Option | undefined>(
-    options.find((opt) => opt.value === value),
-  );
+  const [internalValue, setInternalValue] = useState<string | undefined>(value);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const found = options.find((opt) => opt.value === value);
-    setSelectedOption(found);
-  }, [value, options]);
+  const isControlled = value !== undefined;
+  const activeValue = isControlled ? value : internalValue;
 
+  const selectedOption = useMemo(
+    () => options.find((opt) => opt.value === activeValue),
+    [options, activeValue],
+  );
+
+  // Sincronização com sistema externo (DOM / evento global do documento)
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (
@@ -71,7 +104,9 @@ export default function Select({
   };
 
   const handleSelect = (option: Option) => {
-    setSelectedOption(option);
+    if (!isControlled) {
+      setInternalValue(option.value);
+    }
     setIsOpen(false);
     if (onChange) {
       onChange(option.value);
@@ -81,13 +116,13 @@ export default function Select({
   return (
     <div
       ref={containerRef}
-      className={`${style.container} ${error && "error"}`}
+      className={`${style.container} ${error ? "error" : ""}`}
     >
       <label className="label">
         {label} {required && "*"}
       </label>
 
-      <div className={`${style.selectWrapper} ${error && "error"}`}>
+      <div className={`${style.selectWrapper} ${error ? "error" : ""}`}>
         <button
           type="button"
           className={`${style.trigger} ${isOpen ? style.active : ""}`}
@@ -95,16 +130,26 @@ export default function Select({
         >
           {icon && <Icon name={icon} size={20} className={style.leftIcon} />}
 
-          <span
-            className={selectedOption ? style.selectedValue : style.placeholder}
-          >
-            {selectedOption ? selectedOption.label : placeholder}
+          <span className={style.triggerContent}>
+            {selectedOption?.imagem && (
+              <OptionAvatar
+                src={selectedOption.imagem}
+                alt={selectedOption.label}
+              />
+            )}
+            <span
+              className={
+                selectedOption ? style.selectedValue : style.placeholder
+              }
+            >
+              {selectedOption ? selectedOption.label : placeholder}
+            </span>
           </span>
 
           <Icon
             name="dropdown"
             size={16}
-            className={`${style.arrowIcon} ${isOpen ? style.rotated : ""}`}
+            className={`${isOpen ? style.rotated : ""}`}
           />
         </button>
 
@@ -122,7 +167,10 @@ export default function Select({
                 }`}
                 onClick={() => handleSelect(option)}
               >
-                {option.label}
+                {option.imagem && (
+                  <OptionAvatar src={option.imagem} alt={option.label} />
+                )}
+                <span className={style.optionLabel}>{option.label}</span>
               </li>
             ))}
           </ul>

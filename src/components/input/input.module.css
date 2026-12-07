@@ -3,15 +3,16 @@
   position: relative;
   display: flex;
   align-items: center;
-  border-radius: 12px;
+  border-radius: var(--size2);
   font-size: 0.85rem;
-  border: 2px solid var(--off);
-  background-color: var(--white);
+  border: var(--border-input);
+  background-color: var(--input-bg);
   outline: none;
   resize: none;
   transition:
     color 0.1s ease-in-out,
-    border 0.1s ease-in-out;
+    border-color 0.1s ease-in-out,
+    box-shadow 0.1s ease-in-out;
 }
 
 .code {
@@ -22,21 +23,20 @@
 .code input {
   width: 15%;
   aspect-ratio: 1/1;
-  border-radius: 12px;
-  border: 2px solid var(--off);
-  background-color: var(--white);
+  border-radius: var(--size1);
+  border: var(--border-off);
+  background-color: var(--input-bg);
 }
 
 .input {
-  height: 40px;
-  padding: 0 0 0 36px;
+  height: var(--size10);
 }
 
 .textarea {
-  padding: 8px 8px 4px;
+  padding: var(--size2) var(--size2) var(--size1);
   height: 200px;
-  min-height: 200px;
-  max-height: 200px;
+  min-height: 225px;
+  max-height: 225px;
 }
 
 .input input,
@@ -51,41 +51,52 @@
   font-family: inherit;
 }
 
+.input input::placeholder,
+.textarea textarea::placeholder {
+  color: var(--foreground);
+  opacity: 0.625;
+}
+
 .input svg,
 .textarea svg {
-  color: var(--primary);
+  color: var(--input-icon);
 }
 
 .input:hover,
 .input:focus-within,
 .textarea:hover,
 .textarea:focus-within {
-  border: 2px solid var(--primary-surface);
-}
-
-.input:hover svg,
-.input:focus-within svg,
-.textarea:hover svg,
-.textarea:focus-within svg {
-  color: var(--primary);
-}
-
-.input input::placeholder,
-.textarea textarea::placeholder {
-  color: var(--off);
+  border-color: color-mix(
+    in srgb,
+    var(--primary-surface) 100%,
+    var(--white) 100%
+  );
+  box-shadow: 0 0 0 1px
+    color-mix(in srgb, var(--primary-surface) 100%, var(--white) 100%);
 }
 
 .footer {
-  position: absolute;
-  bottom: -20px;
+  position: relative;
+  margin-top: var(--size1);
+  display: flex;
+  justify-content: space-between;
   align-items: center;
+  gap: var(--size2);
   font-size: 0.75rem;
+}
+
+.footer :global(.input_mensagem) {
+  flex: 1;
+  min-width: 0;
 }
 
 .counter {
   font-size: 0.75rem;
   white-space: nowrap;
-  margin-left: auto;
+}
+
+.loading {
+  animation: rotate360 1s linear infinite;
 }
 
 .password {
@@ -101,7 +112,8 @@
   justify-content: center;
   transition: 0.1s ease-in-out;
   opacity: 0.5;
-  &:hover {
-    opacity: 1;
-  }
+}
+
+.password:hover {
+  opacity: 1;
 }

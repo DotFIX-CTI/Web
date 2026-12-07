@@ -4,13 +4,22 @@
   font-weight: 500;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  max-height: 40px;
-  border-radius: 12px;
+  min-height: var(--size10);
+  max-height: var(--size10);
+  padding: 0 var(--size4);
+  white-space: nowrap;
+  border-radius: var(--size1);
   cursor: pointer;
   transition: opacity 0.15s ease-in-out;
-  &:hover {
+
+  &:hover:not(:disabled) {
     opacity: 0.85;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
   }
 }
 
@@ -20,9 +29,9 @@
 }
 
 .secondary {
-  color: var(--primary);
-  background-color: var(--white);
-  border: 2px solid var(--primary);
+  color: var(--btn-border);
+  background-color: var(--btn-bg);
+  border: 2px solid var(--btn-border);
 }
 
 .attention {
@@ -31,10 +40,10 @@
 }
 
 .logout {
-  border: 2px solid var(--primary-surface);
-  transition: background-color 0.15s ease-in-out;
+  border: 2px solid var(--white);
+  transition: opacity 0.15s ease-in-out;
   &:hover {
-    background-color: var(--primary-surface);
+    opacity: 0.75;
   }
 }
 
@@ -48,6 +57,6 @@
   }
 }
 
-.loading_btn {
+.loading_botao {
   animation: spin 1s linear infinite;
 }

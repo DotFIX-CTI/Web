@@ -1,27 +1,69 @@
 "use client";
 
+import Link from "next/link";
+import Image from "next/image";
 import Icon from "@/utils/icon";
 import Logo from "@/utils/logo";
+import Button from "@/components/button";
+import { useState } from "react";
+import { useAuth } from "@/context/authContext";
+import { useImagemApi } from "@/hooks/useImagemApi";
+import { useNotificacoes } from "@/context/notificacoesContext";
 import style from "./header.module.css";
-import Button from "../button";
-import { useAuth } from "@/hooks/useAuth";
 
 export default function Header() {
-  const { usuario, logout, loading } = useAuth();
+  const { funcionario, logout, loading } = useAuth();
+  const { pendentes } = useNotificacoes();
+
+  const caminhoImagem = funcionario?.funcionarioID
+    ? `Funcionario/imagem/${funcionario.funcionarioID}`
+    : null;
+  const imagem = useImagemApi(caminhoImagem);
+
+  const [estado, setEstado] = useState({ caminho: imagem, falhou: false });
+  if (estado.caminho !== imagem) {
+    setEstado({ caminho: imagem, falhou: false });
+  }
+
+  const nomeExibido = funcionario?.nome || "Colaborador";
+  const emailExibido = funcionario?.email || "";
 
   return (
     <header className={`${style.header}`}>
-      <Logo height={"60%"} color="var(--white)" />
-      <div className="flex gap-12">
-        <div className="center gap-2">
-          <Icon name="user" size={32} />
-          <div className="flex_c">
-            <h4 className={`${style.user}`}>
-              {usuario ? usuario.nome : "Carregando..."}
-            </h4>
-            <p className={`${style.email}`}>
-              {usuario ? usuario.email : "carregando@email.com"}
-            </p>
+      <Link href="/dashboard" className={`${style.logo}`}>
+        <Logo height={"60%"} color="var(--white)" />
+      </Link>
+      <div className="flex gap-6">
+        <Link
+          href="/reagendamento"
+          className={style.notificacao}
+          aria-label="Ver solicitações de reagendamento"
+        >
+          <Icon name="bell" size={26} />
+          {pendentes > 0 && (
+            <span className={style.badge}>
+              {pendentes > 9 ? "9+" : pendentes}
+            </span>
+          )}
+        </Link>
+
+        <div className={style.userInfo}>
+          {imagem && !estado.falhou ? (
+            <Image
+              src={imagem}
+              alt={funcionario?.nome || "Avatar do funcionário"}
+              width={44}
+              height={44}
+              unoptimized
+              onError={() => setEstado({ caminho: imagem, falhou: true })}
+              className="user shrink-0"
+            />
+          ) : (
+            <Icon name="user" size={32} />
+          )}
+          <div className={style.userText}>
+            <h4 className={style.user}>{nomeExibido}</h4>
+            <p className={style.email}>{emailExibido}</p>
           </div>
         </div>
 

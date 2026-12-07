@@ -1,0 +1,15 @@
+.info {
+  width: 100%;
+  border: var(--border-card);
+  border-radius: var(--size1);
+  background-image: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--primary-surface) 10%, transparent 100%),
+    transparent
+  );
+}
+
+.contatos {
+  color: var(--primary);
+  padding: 0 var(--size3) 0 0;
+}

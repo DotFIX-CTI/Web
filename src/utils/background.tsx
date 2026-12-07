@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 interface BackgroundProps {
   className?: string;
   opacity?: number;
@@ -6,15 +8,16 @@ interface BackgroundProps {
 
 export default function Background({
   className,
-  opacity = 0.2,
+  opacity = 0.25,
   error,
 }: BackgroundProps) {
   return error ? (
-    <img
+    <Image
       src="/img/404.png"
       width={1920}
       height={1080}
       alt="Erro 404"
+      priority
       style={{
         position: "absolute",
         top: 0,
@@ -24,6 +27,7 @@ export default function Background({
         objectFit: "cover",
         pointerEvents: "none",
         zIndex: -1,
+        filter: "var(--img-404)",
       }}
     />
   ) : (
@@ -79,8 +83,8 @@ export default function Background({
           y2="1080"
           gradientUnits="userSpaceOnUse"
         >
-          <stop stopColor="#003F97" stopOpacity="0" />
-          <stop offset="1" stopColor="#003F97" />
+          <stop stopColor="currentColor" stopOpacity="0" />
+          <stop offset="1" stopColor="currentColor" />
         </linearGradient>
         <linearGradient
           id="paint1_linear_251_130"
@@ -90,8 +94,8 @@ export default function Background({
           y2="1080"
           gradientUnits="userSpaceOnUse"
         >
-          <stop stopColor="#003F97" stopOpacity="0" />
-          <stop offset="1" stopColor="#003F97" />
+          <stop stopColor="currentColor" stopOpacity="0" />
+          <stop offset="1" stopColor="currentColor" />
         </linearGradient>
         <linearGradient
           id="paint2_linear_251_130"
@@ -101,8 +105,8 @@ export default function Background({
           y2="1080"
           gradientUnits="userSpaceOnUse"
         >
-          <stop stopColor="#003F97" stopOpacity="0" />
-          <stop offset="1" stopColor="#003F97" />
+          <stop stopColor="currentColor" stopOpacity="0" />
+          <stop offset="1" stopColor="currentColor" />
         </linearGradient>
         <linearGradient
           id="paint3_linear_251_130"
@@ -112,8 +116,8 @@ export default function Background({
           y2="1080"
           gradientUnits="userSpaceOnUse"
         >
-          <stop stopColor="#003F97" stopOpacity="0" />
-          <stop offset="1" stopColor="#003F97" />
+          <stop stopColor="currentColor" stopOpacity="0" />
+          <stop offset="1" stopColor="currentColor" />
         </linearGradient>
       </defs>
     </svg>

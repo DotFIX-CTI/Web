@@ -1,15 +1,20 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import Main from "@/utils/main";
 import Logo from "@/utils/logo";
-import Button from "@/components/button";
-import Loader from "@/components/loader";
+import Main from "@/utils/main";
+import Loader from "@/utils/loader";
 import Input from "@/components/input";
-import { useAuth } from "@/hooks/useAuth";
-import { toastSucesso } from "@/utils/toast";
+import Button from "@/components/button";
+import { useAuth } from "@/context/authContext";
+import { useRecuperacaoSenha } from "@/hooks/useRecuperacaoSenha";
+import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toastErro } from "@/utils/toast";
+import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 
-export default function Login() {
+const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
+
+function LoginConteudo() {
   // Navegação das telas
   // 0 = Tela de Login | 1 = Enviar Email | 2 = Inserir Código | 3 = Nova Senha
   const [step, setStep] = useState(0);
@@ -19,28 +24,74 @@ export default function Login() {
   // LOGIN
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
-  const { login, loading, erro } = useAuth();
+  const { login, loginComGoogle, loading, erro, pronto, autenticado } =
+    useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (pronto && autenticado) {
+      router.replace("/dashboard");
+    }
+  }, [pronto, autenticado, router]);
+
+  // RECUPERAÇÃO DE SENHA
+  const recuperacao = useRecuperacaoSenha();
+
+  function voltar() {
+    recuperacao.limparErro();
+    setaTras();
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     await login(email, senha);
   }
 
-  return (
-    <Main patternOpacity={0.05}>
-      <section className="center_c gap-8 relative z-1">
-        <Logo height={100} color="var(--primary)" />
+  async function handleEnviarCodigo(e: FormEvent) {
+    e.preventDefault();
 
-        {step === 0 && (
-          <div className="center_c">
-            <h2>Acesse sua conta</h2>
-            <p>Entre com suas credenciais corporativas</p>
-          </div>
-        )}
+    if (await recuperacao.enviarCodigo()) {
+      setaFrente();
+    }
+  }
+
+  function handleValidarCodigo(e: FormEvent) {
+    e.preventDefault();
+
+    if (recuperacao.validarCodigo()) {
+      setaFrente();
+    }
+  }
+
+  async function handleRedefinirSenha(e: FormEvent) {
+    e.preventDefault();
+
+    if (await recuperacao.redefinir()) {
+      setSenha("");
+      setStep(0);
+    }
+  }
+
+  return (
+    <Main row>
+      <Logo height={100} color="var(--logo)" className="logo" />
+      <section className="center_c gap-8 relative z-1" style={{ width: 480 }}>
+        {/* Mantidos montados para não reinicializar o Google Identity Services
+            (o GoogleLogin desmontaria e chamaria initialize() de novo a cada
+            troca de etapa). */}
+        <div
+          className="center_c"
+          style={{ display: step === 0 ? undefined : "none" }}
+        >
+          <h2>Acesse sua conta</h2>
+          <p>Entre com suas credenciais corporativas</p>
+        </div>
 
         {/* Etapa 0: Tela de Login */}
-        {step === 0 && (
-          <article className="card_login gap-4">
+        <article
+          className="card_login gap-2"
+          style={{ display: step === 0 ? undefined : "none" }}
+        >
             {erro && <div className="error_mensagem">{erro}</div>}
             <form onSubmit={handleSubmit} className="flex_c gap-4">
               <div className="flex_c gap-2">
@@ -48,6 +99,8 @@ export default function Login() {
                   icon="email"
                   label="E-mail"
                   type="email"
+                  autoComplete="username"
+                  required
                   placeholder="email@email.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -58,15 +111,20 @@ export default function Login() {
                     label="Senha"
                     placeholder="*******"
                     password
+                    autoComplete="current-password"
+                    required
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
                   />
                   <button
                     type="button"
-                    onClick={() => setStep(1)}
+                    onClick={() => {
+                      recuperacao.limparErro();
+                      setStep(1);
+                    }}
                     className="small_txt self-end cursor-pointer mt-1"
                     style={{
-                      color: "var(--primary)",
+                      color: "var(--input-icon)",
                       textDecoration: "underline",
                       fontWeight: 600,
                     }}
@@ -79,8 +137,43 @@ export default function Login() {
                 {loading ? "Entrando..." : "Acessar"}
               </Button>
             </form>
+
+            {GOOGLE_CLIENT_ID && (
+              <div className="flex_c gap-2">
+                <div
+                  className="center gap-3 "
+                  style={{ color: "var(--input-icon)" }}
+                >
+                  <hr />
+                  <span className="small_txt">ou</span>
+                  <hr />
+                </div>
+
+                <div
+                  className="center_c"
+                  style={
+                    loading
+                      ? { pointerEvents: "none", opacity: 0.6 }
+                      : undefined
+                  }
+                >
+                  <GoogleLogin
+                    onSuccess={(resposta) => {
+                      if (resposta.credential) {
+                        void loginComGoogle(resposta.credential);
+                      }
+                    }}
+                    onError={() =>
+                      toastErro("Não foi possível concluir o login com Google.")
+                    }
+                    text="continue_with"
+                    shape="pill"
+                    theme="outline"
+                  />
+                </div>
+              </div>
+            )}
           </article>
-        )}
 
         {/* Etapa 1: Inserir Email para Recuperação */}
         {step === 1 && (
@@ -92,14 +185,32 @@ export default function Login() {
                 recuperação
               </p>
             </div>
-            <Input
-              icon="email"
-              placeholder="email@gmail.com"
-              label="Email do Colaborador"
-            />
-            <Button icon="send" onClick={setaFrente} fullWidth>
-              Enviar código
-            </Button>
+            {recuperacao.erro && (
+              <div className="error_mensagem">{recuperacao.erro}</div>
+            )}
+            <form
+              onSubmit={handleEnviarCodigo}
+              className="flex_c gap-4"
+              style={{ width: "100%" }}
+            >
+              <Input
+                icon="email"
+                type="email"
+                maxLength={150}
+                placeholder="email@gmail.com"
+                label="Email do Colaborador"
+                value={recuperacao.email}
+                onChange={(e) => recuperacao.setEmail(e.target.value)}
+              />
+              <Button
+                icon="send"
+                type="submit"
+                fullWidth
+                loading={recuperacao.loading}
+              >
+                Enviar código
+              </Button>
+            </form>
           </article>
         )}
 
@@ -111,13 +222,26 @@ export default function Login() {
 
               <p>
                 O envio pode demorar até dois minutos, verifique a caixa de spam
-                caso nao tenha recebido
+                caso não tenha recebido
               </p>
             </div>
-            <Input label="Código" code />
-            <Button icon="send" onClick={setaFrente} fullWidth>
-              Validar código
-            </Button>
+            {recuperacao.erro && (
+              <div className="error_mensagem">{recuperacao.erro}</div>
+            )}
+            <form
+              onSubmit={handleValidarCodigo}
+              className="flex_c gap-4"
+              style={{ width: "100%" }}
+            >
+              <Input
+                label="Código"
+                code
+                onCodeChange={recuperacao.setCodigo}
+              />
+              <Button icon="send" type="submit" fullWidth>
+                Validar código
+              </Button>
+            </form>
           </article>
         )}
 
@@ -127,33 +251,43 @@ export default function Login() {
             <div>
               <h2>Crie sua nova senha</h2>
 
-              <p>
-                Sua senha deve ter ao menos 8 dígitos e pelo menos um símbolo
-                (!,@,#...) e um número (1,2,3...)
-              </p>
+              <p>Sua senha deve ter entre 6 e 32 caracteres</p>
             </div>
-            <Input
-              label="Nova Senha"
-              placeholder="*******"
-              icon="password"
-              password
-            />
-            <Input
-              label="Confirmar Senha"
-              placeholder="*******"
-              icon="password"
-              password
-            />
-            <Button
-              icon="save"
-              fullWidth
-              onClick={() => {
-                toastSucesso("Senha alterada com sucesso!");
-                setStep(0);
-              }}
+            {recuperacao.erro && (
+              <div className="error_mensagem">{recuperacao.erro}</div>
+            )}
+            <form
+              onSubmit={handleRedefinirSenha}
+              className="flex_c gap-4"
+              style={{ width: "100%" }}
             >
-              Confirmar Nova Senha
-            </Button>
+              <Input
+                label="Nova Senha"
+                placeholder="*******"
+                icon="password"
+                password
+                maxLength={32}
+                value={recuperacao.novaSenha}
+                onChange={(e) => recuperacao.setNovaSenha(e.target.value)}
+              />
+              <Input
+                label="Confirmar Senha"
+                placeholder="*******"
+                icon="password"
+                password
+                maxLength={32}
+                value={recuperacao.confirmarSenha}
+                onChange={(e) => recuperacao.setConfirmarSenha(e.target.value)}
+              />
+              <Button
+                icon="save"
+                type="submit"
+                fullWidth
+                loading={recuperacao.loading}
+              >
+                Confirmar Nova Senha
+              </Button>
+            </form>
           </article>
         )}
 
@@ -161,7 +295,7 @@ export default function Login() {
           <Button
             icon="logout"
             variant="secondary"
-            onClick={setaTras}
+            onClick={voltar}
             className="self-start"
           >
             Voltar
@@ -169,7 +303,19 @@ export default function Login() {
         )}
       </section>
 
-      {Loader("login_anim")}
+      <Loader className="login_anim" />
     </Main>
+  );
+}
+
+export default function Login() {
+  if (!GOOGLE_CLIENT_ID) {
+    return <LoginConteudo />;
+  }
+
+  return (
+    <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID} locale="pt-BR">
+      <LoginConteudo />
+    </GoogleOAuthProvider>
   );
 }

@@ -1,41 +1,126 @@
+.container {
+  box-sizing: border-box;
+  width: 100vw;
+  padding-top: max(7.5vh, var(--size15));
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  border-left: var(--size12) solid var(--primary);
+  background-color: var(--background);
+  display: flex;
+  flex-direction: column;
+}
+
 .visualizacao {
-  margin-top: 7.5vh;
-  height: 92.5vh;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
   width: 100%;
   display: flex;
+  flex-direction: row;
+  align-items: stretch;
   overflow-x: auto;
-  background-color: var(--white);
-  border-left: 48px solid var(--primary);
+  overflow-y: hidden;
+  cursor: grab;
+}
+
+.arrastando {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.arrastando * {
+  cursor: grabbing;
 }
 
 .visualizacao::-webkit-scrollbar {
-  height: 12px;
-}
-
-.data {
-  width: 100%;
-  text-align: center;
-  padding: 0 0 12px;
-  border-bottom: 2px solid var(--primary);
+  height: var(--size3);
 }
 
 .secao {
+  flex: 0 0 320px;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--background);
+  border-right: var(--size1) solid var(--primary);
+  min-height: 0;
+}
+
+.data {
+  flex: 0 0 var(--size12);
+  width: 100%;
+  min-height: var(--size12);
+  padding: 0 var(--size3);
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding: 12px 0 0;
-  flex-direction: column;
-  background-color: var(--white);
-  border-right: 4px solid var(--primary);
-  height: 100%;
+  justify-content: center;
+  border-bottom: 2px solid var(--primary);
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .scroll_secao {
-  gap: 24px;
-  height: 85vh;
-  display: flex;
-  padding: 24px;
-  overflow-y: auto;
-  flex-direction: column;
+  flex: 1;
+  min-height: 0;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size3);
+  padding: var(--size3);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .container {
+    padding: var(--size15) 0 var(--size14);
+    border-left: none;
+  }
+
+  .visualizacao {
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    cursor: auto;
+  }
+
+  .secao {
+    flex: 0 0 auto;
+    min-width: 100%;
+    width: 100%;
+    border-right: none;
+  }
+
+  .data {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    justify-content: flex-start;
+    color: var(--foreground);
+    border: 0;
+    background-color: var(--primary-surface);
+  }
+
+  .scroll_secao {
+    padding: var(--size6);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--size3);
+    align-items: start;
+    overflow: visible;
+  }
+
+  .scroll_secao > * {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .scroll_secao {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -4,22 +4,100 @@
 /*? │ 1. VARIÁVEIS GLOBAIS E DESIGN SYSTEM (:root) │ */
 /*? └──────────────────────────────────────────────┘ */
 :root {
-  --background: hsl(0, 0%, 100%);
+  --background: hsl(215, 98%, 98%);
+  --background-card: hsl(0, 0%, 100%);
   --foreground: hsl(210, 65%, 15%);
-  --primary: hsl(215, 100%, 30%);
-  --primary-surface: hsl(215, 45%, 45%);
 
+  --primary: hsl(215, 100%, 30%);
+  --primary-surface: hsl(215, 100%, 90%);
   --surface: hsl(205, 100%, 96%);
+
   --white: hsl(0, 0%, 100%);
   --off: hsl(215, 10%, 80%);
+
   --success: hsl(140, 100%, 35%);
   --warning: hsl(55, 100%, 35%);
   --error: hsl(350, 75%, 50%);
   --cancel: hsl(220, 15%, 50%);
 
+  --logo: var(--primary);
+  --main-bg: var(--primary);
+  --toast: var(--foreground);
+
+  --label: var(--primary);
+  --btn-border: var(--primary);
+  --input-icon: var(--primary);
+  --btn-bg: var(--background-card);
+  --input-bg: var(--background-card);
+
+  --size1: 4px;
+  --size2: 8px;
+  --size3: 12px;
+  --size4: 16px;
+  --size5: 20px;
+  --size6: 24px;
+  --size7: 28px;
+  --size8: 32px;
+  --size9: 36px;
+  --size10: 40px;
+  --size11: 44px;
+  --size12: 48px;
+  --size13: 52px;
+  --size14: 56px;
+  --size15: 60px;
+  --size16: 64px;
+  --size17: 68px;
+  --size18: 72px;
+  --size19: 76px;
+  --size20: 80px;
+
   --shadow:
-    4px 4px 4px color-mix(in srgb, var(--primary) 5%, transparent 100%),
-    0 0 20px color-mix(in srgb, var(--primary) 10%, transparent 100%);
+    0 0 var(--size1) color-mix(in srgb, var(--primary) 5%, transparent),
+    0 0 var(--size5) color-mix(in srgb, var(--primary) 10%, transparent);
+
+  --border-input: 2px solid var(--off);
+  --border-off: 2px solid var(--off);
+  --border-card: 1px solid color-mix(in srgb, var(--off) 20%, transparent);
+
+  --scrollbar: var(--primary);
+  --scrollbar-bg: var(--surface);
+
+  --img-404: invert(0);
+
+  --smooth-txt: 0.9;
+}
+
+[data-theme="dark"] {
+  --background: hsl(210, 65%, 5%);
+  --background-card: hsl(210, 40%, 10%);
+  --foreground: hsl(0, 0%, 100%);
+
+  --primary: hsl(215, 90%, 20%);
+  --primary-surface: hsl(225, 35%, 15%);
+
+  --main-bg: var(--surface);
+  --logo: var(--white);
+
+  --shadow:
+    0 0 var(--size1) color-mix(in srgb, var(--foreground) 5%, transparent),
+    0 0 var(--size5) color-mix(in srgb, var(--foreground) 10%, transparent);
+
+  --smooth-txt: 1;
+
+  --border-input: 2px solid hsl(215, 25%, 25%);
+
+  --btn-bg: var(--background);
+  --input-bg: var(--background);
+  --btn-border: hsl(215, 20%, 95%);
+  --input-icon: hsl(215, 75%, 65%);
+  --label: var(--white);
+
+  --border-card: 1px solid color-mix(in srgb, var(--surface) 25%, transparent);
+
+  --scrollbar: var(--surface);
+  --scrollbar-bg: var(--primary);
+
+  --img-404: invert(1);
 }
 
 @theme inline {
@@ -29,195 +107,85 @@
   --font-mono: var(--font-inter);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --foreground: hsl(210, 65%, 10%);
-    --background: hsl(0, 0%, 100%);
-  }
-}
-
 /*? ┌───────────────────────────┐ */
 /*? │ 2. RESET E ELEMENTOS BASE │ */
 /*? └───────────────────────────┘ */
-html {
-  font-size: 100%;
-}
-
-* {
-  padding: 0;
-  margin: 0;
-  scrollbar-color: var(--primary) var(--surface);
-  scrollbar-width: thin;
-  box-sizing: border-box;
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-inter);
-  font-optical-sizing: auto;
-  line-height: 1.5;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-p {
-  color: var(--foreground);
-  line-height: 1;
-}
-
-h1 {
-  font-weight: 700;
-  font-size: 2rem;
-}
-h2 {
-  font-weight: 600;
-  font-size: 1.8rem;
-}
-h3 {
-  font-weight: 600;
-  font-size: 1.6rem;
-}
-h4 {
-  font-weight: 600;
-  font-size: 1.4rem;
-}
-h5 {
-  font-weight: 500;
-  font-size: 1.2rem;
-}
-
-p {
-  font-size: 1rem;
-  opacity: 0.8;
-}
-
-hr {
-  border: 0;
-  height: 1px;
-  background-color: color-mix(in srgb, var(--foreground) 15%, transparent 100%);
-  width: 100%;
-  display: block;
-  margin: 4px 0 0;
-}
-
-img {
-  width: auto;
-  height: auto;
-}
-
-input,
-textarea {
-  outline: none;
-}
-
-/*? ┌──────────────────────────────────────────┐ */
-/*? │ 3. CLASSES DE STATUS (Cards e Elementos) │  */
-/*? └──────────────────────────────────────────┘ */
-.default {
-  border-left: 20px solid var(--success);
-  & h1,
-  & h2,
-  & h3,
-  & h4 {
-    color: var(--success);
-  }
-  & a {
-    background-color: var(--success);
-  }
-}
-.default_bg {
-  background-color: var(--success);
-}
-
-.pendente {
-  border-left: 20px solid var(--warning);
-  & h1,
-  & h2,
-  & h3,
-  & h4 {
-    color: var(--warning);
-  }
-}
-.pendente_bg {
-  background-color: var(--warning);
-}
-
-.atrasado {
-  border-left: 20px solid var(--error);
-  & h1,
-  & h2,
-  & h3,
-  & h4 {
-    color: var(--error);
-  }
-}
-.atrasado_bg {
-  background-color: var(--error);
-}
-
-.cancelado {
-  border-left: 20px solid var(--cancel);
-  & h1,
-  & h2,
-  & h3,
-  & h4 {
-    color: var(--cancel);
-  }
-}
-.cancelado_bg {
-  background-color: var(--cancel);
-}
-
-/*? ┌──────────────────────────────────┐ */
-/*? │ 4. FORMULÁRIOS E ESTADOS DE ERRO │ */
-/*? └──────────────────────────────────┘ */
-.label {
-  color: var(--primary);
-  font-weight: 600;
-  display: block;
-}
-
-.input_mensagem {
-  color: var(--error);
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
-.error {
-  color: var(--error) !important;
-
-  & label,
-  & svg {
-    color: var(--error) !important;
+@layer base {
+  html {
+    font-size: 100%;
   }
 
-  & input,
-  & textarea,
-  & select,
-  & .input,
-  & .textarea,
-  & .trigger {
-    border-color: var(--error) !important;
+  * {
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+    scrollbar-color: var(--scrollbar) var(--scrollbar-bg);
+    scrollbar-width: thin;
   }
-}
 
-.error_mensagem {
-  border-radius: 12px;
-  background-color: color-mix(in srgb, var(--error) 10%, transparent 100%);
-  padding: 8px;
-  font-weight: 600;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  color: var(--error);
-  border: 1px solid var(--error);
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-inter), sans-serif;
+    font-optical-sizing: auto;
+    line-height: 1.5;
+  }
+
+  main {
+    color: var(--main-bg);
+  }
+
+  :is(h1, h2, h3, h4, h5, p) {
+    color: var(--foreground);
+    line-height: 1.1;
+  }
+
+  h1 {
+    font-weight: 700;
+    font-size: 2rem;
+  }
+  h2 {
+    font-weight: 600;
+    font-size: 1.8rem;
+  }
+  h3 {
+    font-weight: 600;
+    font-size: 1.6rem;
+  }
+  h4 {
+    font-weight: 600;
+    font-size: 1.4rem;
+  }
+  h5 {
+    font-weight: 500;
+    font-size: 1.2rem;
+  }
+  p {
+    font-size: 1rem;
+    opacity: 0.8;
+  }
+
+  hr {
+    border: 0;
+    height: 1px;
+    background-color: color-mix(in srgb, var(--foreground) 15%, transparent);
+    width: 100%;
+    display: block;
+    margin: var(--size1) 0 0;
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :is(input, textarea) {
+    outline: none;
+  }
 }
 
 /*? ┌────────────────────────────┐ */
-/*? │ 5. LAYOUTS, FLEXBOX E GRID │ */
+/*? │ 3. LAYOUTS, FLEXBOX E GRID │ */
 /*? └────────────────────────────┘ */
 .flex {
   display: flex;
@@ -231,7 +199,6 @@ textarea {
 
 .between {
   width: 100%;
-  display: flex;
   justify-content: space-between;
 }
 
@@ -248,181 +215,418 @@ textarea {
 }
 
 .container {
+  max-width: 100%;
   position: relative;
   display: flex;
   flex-direction: column;
 }
 
-.grid {
+.grid,
+.grid2,
+.grid3,
+.grid4 {
   width: 100%;
   display: grid;
+  transition: grid-template-columns 0.2s ease-in-out;
+}
+
+.grid {
   grid-template-columns: 1fr 1fr;
 }
 .grid2 {
-  width: 100%;
-  display: grid;
   grid-template-columns: 1.5fr 1fr;
 }
 .grid3 {
-  width: 100%;
-  display: grid;
   grid-template-columns: 1fr 1.5fr;
+}
+.grid4 {
+  grid-template-columns: 1fr 2fr;
 }
 
 .max_width {
   width: 100%;
   max-width: 1600px;
 }
+
 .max_height {
-  height: 100%;
+  min-height: 720px;
   max-height: 720px;
 }
 
+/*? ┌──────────────────────────────────┐ */
+/*? │ 4. FORMULÁRIOS E ESTADOS DE ERRO │ */
+/*? └──────────────────────────────────┘ */
+@layer components {
+  .label {
+    color: var(--label);
+    font-weight: 600;
+    display: flex;
+    gap: var(--size1);
+    align-items: center;
+  }
+
+  .bold {
+    font-weight: 700;
+  }
+
+  .input_mensagem {
+    min-width: 0;
+    max-width: 100%;
+    color: var(--error);
+    font-size: 0.75rem;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .error {
+    color: var(--error) !important;
+
+    & :is(label, svg) {
+      color: var(--error) !important;
+    }
+
+    & :is(input, textarea, select, .input, .textarea, .trigger) {
+      border-color: var(--error) !important;
+    }
+  }
+
+  .error_mensagem {
+    border-radius: var(--size3);
+    background-color: color-mix(in srgb, var(--error) 10%, transparent);
+    padding: var(--size3);
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--error);
+    border: 1px solid var(--error);
+  }
+
+  .icon {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    left: 10px;
+    pointer-events: none;
+    transition: 0.1s ease-in-out;
+  }
+
+  .user {
+    border-radius: var(--size2);
+    overflow: hidden;
+    aspect-ratio: 1/1;
+    border: 1px solid var(--white);
+    background-size: contain;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .edit {
+    position: absolute;
+    top: 0;
+    right: 0;
+    border-radius: 0 2px 0 var(--size2);
+    overflow: hidden;
+    cursor: pointer;
+    padding: var(--size6);
+    color: var(--white);
+  }
+}
+
 /*? ┌────────────────────────┐ */
-/*? │ 6. COMPONENTES E CARDS │ */
+/*? │ 5. COMPONENTES E CARDS │ */
 /*? └────────────────────────┘ */
+@layer components {
+  :is(
+    .card,
+    .card_login,
+    .card_small,
+    .card_mapa,
+    .card_scroll,
+    .card_scroll_h
+  ) {
+    position: relative;
+    box-shadow: var(--shadow);
+    background-color: var(--background-card);
+    width: 100%;
+    display: flex;
+    border-radius: var(--size1);
+    border: var(--border-card);
+  }
 
-.card,
-.card_login,
-.card_small,
-.card_mapa,
-.card_scroll,
-.card_scroll_h {
-  position: relative;
+  :is(.card, .card_login) {
+    padding: var(--size4);
+    flex-direction: column;
+  }
+
+  .card_login {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .card_small {
+    padding: var(--size2);
+    flex-direction: column;
+  }
+
+  .card_mapa {
+    flex-direction: column;
+    overflow: hidden;
+    color: var(--white);
+
+    & :is(h2, h4, h5, .smooth_info, .smooth_info p) {
+      color: var(--white);
+    }
+
+    & :is(.smooth_info, .smooth_info p) {
+      opacity: var(--smooth-txt);
+    }
+  }
+
+  .card_scroll {
+    padding: var(--size4) var(--size2) 0;
+    flex-direction: column;
+  }
+
+  .card_scroll_h {
+    padding: var(--size4) 0;
+    flex-direction: row;
+  }
+
+  .scroll,
+  .scroll_h {
+    display: flex;
+  }
+
+  .scroll {
+    flex-direction: column;
+    overflow-y: auto;
+    padding: var(--size4) var(--size1) var(--size3);
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      black 2%,
+      black 98%,
+      transparent 100%
+    );
+  }
+
+  .scroll_h {
+    width: 100%;
+    overflow-x: auto;
+    padding: var(--size2) var(--size2);
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black 4%,
+      black 96%,
+      transparent 100%
+    );
+  }
+}
+
+/*? ┌─────────────────────────────┐ */
+/*? │ 6. TIPOGRAFIA E UTILITÁRIOS │ */
+/*? └─────────────────────────────┘ */
+@layer utilities {
+  .small_txt {
+    color: var(--off);
+    font-size: 0.8rem;
+    line-height: var(--size4);
+  }
+
+  .smooth_info,
+  .smooth_info p {
+    color: var(--white);
+    opacity: var(--smooth-txt);
+  }
+
+  .big_txt {
+    color: var(--foreground);
+    font-weight: 700;
+    font-size: 3rem;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes rotate360 {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*? ┌────────────────────────────┐ */
+/*? │ 7. ANIMAÇÕES E TEMA TOGGLE │ */
+/*? └────────────────────────────┘ */
+@layer components {
+  .logo {
+    position: absolute;
+    top: 10vh;
+    & .logo_spin {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: 45s rotate360 infinite linear;
+    }
+  }
+
+  .login_anim {
+    position: absolute;
+    inset: 0;
+    width: 100dvw;
+    height: 100dvh;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+  }
+
+  .darkmode {
+    position: fixed;
+    bottom: 0;
+    right: 0;
+    z-index: 1000;
+    color: var(--white);
+    background: var(--primary);
+    border: none;
+    cursor: pointer;
+    border-radius: 100% 0 0 0;
+    padding: var(--size6) var(--size2) var(--size2) var(--size6);
+    transition:
+      padding 0.2s ease,
+      bottom 0.2s ease;
+  }
+
+  .darkmode .themetoggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--size10);
+    height: var(--size10);
+    transform-origin: center;
+    transition:
+      width 0.2s ease,
+      height 0.2s ease,
+      transform 0.5s cubic-bezier(0.1, 0.825, 0.15, 1);
+  }
+
+  .darkmode:hover .themetoggle {
+    transform: rotate(-90deg);
+  }
+
+  .darkmode--placeholder {
+    pointer-events: none;
+  }
+}
+
+/*? ┌─────────────────────┐ */
+/*? │ 8. TOAST RESPONSIVO │ */
+/*? └─────────────────────┘ */
+.Toastify__toast-container {
+  --toastify-z-index: 10001;
+  --toastify-toast-width: min(360px, calc(100vw - 2 * var(--size4)));
+  --toastify-toast-min-height: var(--size14);
+  --toastify-toast-bd-radius: var(--size2);
+  --toastify-font-family: var(--font-inter), sans-serif;
+}
+
+body .Toastify__toast-container--bottom-right {
+  right: var(--size4);
+  bottom: var(--size9);
+}
+
+.Toastify__toast--success {
+  background-color: color-mix(
+    in srgb,
+    var(--success) 75%,
+    var(--toast)
+  ) !important;
+  color: var(--white) !important;
+}
+
+.Toastify__toast--error {
+  background-color: color-mix(
+    in srgb,
+    var(--error) 75%,
+    var(--toast)
+  ) !important;
+  color: var(--white) !important;
+}
+
+.Toastify__toast--info {
+  background-color: color-mix(
+    in srgb,
+    var(--primary) 75%,
+    var(--toast)
+  ) !important;
+  color: var(--white) !important;
+}
+
+:is(
+  .Toastify__progress-bar--success,
+  .Toastify__progress-bar--error,
+  .Toastify__progress-bar--info
+) {
+  background: color-mix(in srgb, var(--white) 50%, transparent) !important;
+}
+
+body .Toastify__toast {
+  font-family: var(--font-inter), sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
   box-shadow: var(--shadow);
-  background-color: var(--white);
-  width: 100%;
-  display: flex;
-  border-radius: 24px;
+  border-radius: var(--size2);
+  margin-bottom: var(--size2);
 }
 
-.card {
-  padding: 24px;
-  flex-direction: column;
-}
-
-.card_login {
-  min-width: 480px;
-  max-width: 480px;
-  padding: 24px;
-  flex-direction: column;
-}
-
-.card_small {
-  height: 72px;
-  padding: 12px;
-  flex-direction: column;
-}
-
-.card_mapa {
-  flex-direction: column;
-  overflow: hidden;
-  color: var(--white);
-
-  & h2,
-  & h4,
-  & {
-    color: var(--white);
+@media (max-width: 768px) {
+  .Toastify__toast-container {
+    --toastify-toast-width: 100%;
   }
 
-  & .smooth_info,
-  & .smooth_info p {
-    color: var(--white);
-    opacity: 0.9;
+  body .Toastify__toast-container--bottom-right {
+    left: var(--size3);
+    right: var(--size3);
+    width: auto;
+    bottom: calc(var(--size9) + var(--size5));
+    transform: none;
   }
 }
 
-.card_scroll {
-  padding: 24px 24px 0;
-  flex-direction: column;
+@media (max-width: 480px) {
+  body .Toastify__toast {
+    padding: var(--size3) var(--size4);
+    font-size: 0.875rem;
+  }
 }
 
-.card_scroll_h {
-  padding: 24px 0;
-  flex-direction: row;
-}
-
-.scroll {
+/*? ┌──────────────────────────┐ */
+/*? │ 9. RESPONSIVIDADE GLOBAL │ */
+/*? └──────────────────────────┘ */
+.responsive {
   display: flex;
-  flex-direction: column;
-  overflow-y: scroll;
-  padding: 24px 12px 36px;
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    black 4%,
-    black 96%,
-    transparent 100%
-  );
+  justify-content: center;
 }
 
-.scroll_h {
-  width: 100%;
-  display: flex;
-  overflow-x: scroll;
-  padding: 12px 24px;
-  mask-image: linear-gradient(
-    to right,
-    transparent 0%,
-    black 4%,
-    black 96%,
-    transparent 100%
-  );
-}
-
-/*? ┌──────────────────────────────────────────────┐ */
-/*? │ 7. CLASSES UTILITÁRIAS E TIPOGRAFIA AUXILIAR │ */
-/*? └──────────────────────────────────────────────┘ */
-.user {
-  border-radius: 8px;
-  overflow: hidden;
-  object-fit: contain;
-}
-
-.upper {
-  text-transform: uppercase;
-}
-
-.icon {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  left: 10px;
-  pointer-events: none;
-  transition: 0.1s ease-in-out;
-}
-
-.small_txt {
-  color: var(--off);
-  font-size: 0.8rem;
-  line-height: 16px;
-}
-
-.smooth_info,
-.smooth_info p {
-  color: var(--foreground);
-  opacity: 0.75;
-}
-
-.big_txt {
-  color: var(--foreground);
-  font-weight: 700;
-  font-size: 3rem;
-}
-
-/*? ┌───────────────────┐ */
-/*? │ 8. RESPONSIVIDADE │ */
-/*? └───────────────────┘ */
 @media (max-width: 1680px) {
-  section {
-    margin: 2.5% 0;
-  }
   .max_width {
     max-width: 1280px;
   }
 }
 
 @media (max-width: 1366px) {
+  .responsive {
+    justify-content: flex-start;
+  }
+  section {
+    margin: 10vh 0 2.5vh;
+  }
   html {
     font-size: 85%;
   }
@@ -435,20 +639,69 @@ textarea {
   :root {
     --spacing: 0.2rem;
   }
-
-  main > .grid,
-  .flex_c > .grid,
-  main > .grid2,
-  main > .grid3 {
+  :is(
+    main > .grid,
+    main > .grid2,
+    main > .grid3,
+    main > .grid4,
+    .flex_c > .grid,
+    .scroll > .grid
+  ) {
     grid-template-columns: 1fr;
   }
-
   .max_width {
-    max-width: min(640px, 80%);
+    max-width: min(720px, calc(100% - 96px));
+  }
+  .max_height {
+    min-height: auto;
+    max-height: none;
+    height: auto;
+  }
+  .card_scroll.max_height {
+    max-height: 600px;
   }
 }
 
-@media (max-height: 840px) {
+@media (max-width: 768px) {
+  main {
+    padding: 0 var(--size4) var(--size6);
+  }
+  body:has(nav) main {
+    padding-bottom: var(--size20);
+  }
+  section {
+    margin: 84px 0 var(--size4);
+  }
+  .max_width {
+    max-width: 100%;
+  }
+  .card_scroll.max_height {
+    max-height: 70dvh;
+  }
+  .darkmode {
+    bottom: var(--size14);
+  }
+}
+
+@media (max-width: 480px) {
+  main {
+    padding: 0 var(--size3) var(--size5);
+  }
+  body:has(nav) main {
+    padding-bottom: var(--size19);
+  }
+  :is(.card, .card_login, .card_scroll) {
+    padding: var(--size4);
+  }
+  .card_scroll {
+    padding-bottom: 0;
+  }
+  .big_txt {
+    font-size: 2.5rem;
+  }
+}
+
+@media (max-height: 840px) and (min-width: 1201px) {
   :root {
     --spacing: 0.1rem;
   }
@@ -461,107 +714,59 @@ textarea {
   }
 }
 
-/*? ┌───────────────────────┐ */
-/*? │ 9. LOADING (SKELETON) │ */
-/*? └───────────────────────┘ */
-.skeleton,
-.skeleton_text,
-.skeleton_button,
-.skeleton_circle {
-  background: linear-gradient(
-    90deg,
-    var(--surface) 25%,
-    color-mix(in srgb, var(--primary) 8%, var(--surface)) 50%,
-    var(--surface) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  will-change: background-position;
-  border-radius: 8px;
-  pointer-events: none;
-  user-select: none;
+/*? ┌───────────────────────────────────────────┐ */
+/*? │ 10. CLASSES DE STATUS (Cards e Elementos) │ */
+/*? └───────────────────────────────────────────┘ */
+:is(.concluido, .confirmado) {
+  --status-color: var(--success);
+}
+.pendente {
+  --status-color: var(--warning);
+}
+.atrasado {
+  --status-color: var(--error);
+}
+.cancelado {
+  --status-color: var(--cancel);
 }
 
-.skeleton_text {
-  height: 1em;
-  border-radius: 4px;
-  display: inline-block;
-}
+:is(.concluido, .confirmado, .pendente, .atrasado, .cancelado) {
+  border: 1px solid var(--status-color);
+  border-left-width: var(--size3);
 
-.skeleton_button {
-  height: 40px;
-  width: 160px;
-  display: inline-block;
-}
-
-.skeleton_circle {
-  border-radius: 50%;
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
+  & :is(h1, h2, h3, h4, h5) {
+    color: color-mix(in srgb, var(--status-color) 65%, var(--foreground));
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .skeleton {
-    animation: none;
-    background: var(--surface);
-    opacity: 0.7;
-  }
+:is(.concluido_bg, .confirmado_bg) {
+  background-color: var(--success);
+  color: var(--white);
+}
+.pendente_bg {
+  background-color: var(--warning);
+  color: var(--white);
+}
+.atrasado_bg {
+  background-color: var(--error);
+  color: var(--white);
+}
+.cancelado_bg {
+  background-color: var(--cancel);
+  color: var(--white);
 }
 
-/*? ┌──────────────┐ */
-/*? │ 10. ANIMAÇÃO │ */
-/*? └──────────────┘ */
-.login_anim {
-  position: absolute;
-  inset: 0;
-  width: 100vw;
-  height: 100vh;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 0;
+.status_todos_bg {
+  background-color: var(--primary);
+  color: var(--white);
 }
 
-/*? ┌───────────┐ */
-/*? │ 11. TOAST │ */
-/*? └───────────┘ */
-/* Toast de Sucesso */
-.Toastify__toast--success {
-  background-color: color-mix(
-    in srgb,
-    var(--success) 100%,
-    var(--foreground) 50%
-  ) !important;
-  color: var(--white) !important;
-}
-
-/* Toast de Erro */
-.Toastify__toast--error {
-  background-color: color-mix(
-    in srgb,
-    var(--error) 100%,
-    var(--foreground) 50%
-  ) !important;
-  color: var(--white) !important;
-}
-
-/* Barrinha de progresso */
-.Toastify__progress-bar--success,
-.Toastify__progress-bar--error {
-  background: color-mix(in srgb, var(--white) 100%, transparent 50%) !important;
-}
-
-/* Toast */
-.Toastify__toast {
-  font-family: var(--font-inter), sans-serif;
-  font-size: 1rem;
-  font-weight: 600;
-  box-shadow: var(--shadow);
-  border-radius: 24px;
+:is(
+  .concluido_icon,
+  .confirmado_icon,
+  .pendente_icon,
+  .atrasado_icon,
+  .cancelado_icon
+) {
+  color: color-mix(in srgb, var(--status-color) 65%, var(--foreground));
 }

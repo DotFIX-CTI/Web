@@ -1,15 +1,26 @@
 "use client";
 
-import { useRef } from "react";
 import Main from "@/utils/main";
-import style from "./equipe.module.css";
-import CardEquipe from "@/components/cardEquipe";
 import Button from "@/components/button";
+import Pesquisa from "@/components/pesquisa";
+import CardEquipe from "@/components/cards/cardEquipe";
+import { useEquipes } from "@/hooks/useEquipes";
+import { useRef, useState, useMemo } from "react";
+import { OPCOES_STATUS_EQUIPE } from "@/utils/status";
+import { normalizarTexto } from "@/utils/formatarTexto";
+import { useAgendamentos } from "@/hooks/useAgendamentos";
+import { EstadoCarregando, EstadoErro } from "@/components/estado";
+import style from "./equipe.module.css";
 
 export default function Equipes() {
+  const { carregando, equipes = [], erro, recarregar } = useEquipes();
+  const { agendamentos, erro: erroAgendamentos } = useAgendamentos();
+  const [termoPesquisa, setTermoPesquisa] = useState("");
+  const [statusSelecionado, setStatusSelecionado] = useState<string>("TODOS");
+
   const scrollRef = useRef<HTMLElement>(null);
 
-  const handleWheel = (e: any) => {
+  const handleWheel = (e: React.WheelEvent<HTMLElement>) => {
     if (window.innerWidth <= 1200) return;
 
     if (scrollRef.current) {
@@ -18,23 +29,84 @@ export default function Equipes() {
     }
   };
 
+  const equipesFiltradas = useMemo(() => {
+    if (!Array.isArray(equipes)) return [];
+
+    const termo = normalizarTexto(termoPesquisa);
+
+    return equipes.filter((eq) => {
+      if (!eq) return false;
+
+      if (statusSelecionado !== "TODOS") {
+        const statusId = String(eq.statusEquipe?.statusEquipeID ?? "");
+        const nomeStatus = normalizarTexto(eq.statusEquipe?.nomeStatus ?? "");
+
+        const bateStatus =
+          statusId === statusSelecionado ||
+          (statusSelecionado === "1" && nomeStatus === "livre") ||
+          (statusSelecionado === "2" && nomeStatus === "ocupado");
+
+        if (!bateStatus) return false;
+      }
+
+      if (!termo) return true;
+
+      const nomeEquipe = normalizarTexto(eq.nomeEquipe || "");
+      const bateFuncionario = (eq.funcionarios ?? []).some((func) =>
+        normalizarTexto(func?.nome || "").includes(termo),
+      );
+
+      return nomeEquipe.includes(termo) || bateFuncionario;
+    });
+  }, [equipes, termoPesquisa, statusSelecionado]);
+
   return (
-    <Main className={`flex_c ${style.container}`}>
-      <div className={`center between ${style.info}`}>
+    <Main className={`${style.container}`}>
+      <div className={`center between gap-12 ${style.info}`}>
         <h1>Equipes do Sistema</h1>
-        <Button icon="add" link="/adicionarEquipe">
-          Equipe
-        </Button>
+        <div className={`center gap-4 ${style.filtro}`}>
+          <Pesquisa
+            value={termoPesquisa}
+            onChange={(e) => setTermoPesquisa(e.target.value)}
+            placeholder="Pesquisar equipes ou funcionários..."
+            opcoesStatus={OPCOES_STATUS_EQUIPE}
+            statusSelecionado={statusSelecionado}
+            onChangeStatus={setStatusSelecionado}
+            iconOption
+          />
+          <div className="flex gap-2">
+            <Button icon="add" link="/adicionarEquipe">
+              Equipe
+            </Button>
+            <Button icon="add" link="/adicionarFuncionario">
+              Funcionário
+            </Button>
+          </div>
+        </div>
       </div>
-      <section
-        className={`${style.grid_equipe} gap-12`}
-        ref={scrollRef}
-        onWheel={handleWheel}
-      >
-        {Array.from({ length: 9 }).map((_, index) => (
-          <CardEquipe key={index} />
-        ))}
-      </section>
+      {carregando ? (
+        <EstadoCarregando mensagem="Carregando equipes..." />
+      ) : erro ? (
+        <EstadoErro mensagem={erro} aoTentarNovamente={recarregar} />
+      ) : (
+        <aside
+          className={`${style.grid_equipe} gap-6`}
+          ref={scrollRef}
+          onWheel={handleWheel}
+        >
+          {equipesFiltradas.length === 0 ? (
+            <p className="p-4">Nenhuma equipe encontrada.</p>
+          ) : (
+            equipesFiltradas.map((item) => (
+              <CardEquipe
+                key={item.equipeID}
+                equipe={item}
+                agendamentos={erroAgendamentos ? undefined : agendamentos}
+              />
+            ))
+          )}
+        </aside>
+      )}
     </Main>
   );
 }
