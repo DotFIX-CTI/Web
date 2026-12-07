@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import Icon from "@/utils/icon";
+import Button from "@/components/button";
 import { Equipe } from "@/api/equipe";
 import {
   Agendamento,
@@ -160,7 +161,10 @@ export default function CardMapa({ agendamento, equipe }: CardMapaProps) {
 
   return (
     <article className="card_mapa">
-      <div className={`flex_c gap-2 ${classeStatus}_bg`} style={{ padding: 20 }}>
+      <div
+        className={`flex_c gap-2 ${classeStatus}_bg`}
+        style={{ padding: 20, position: "relative", zIndex: 2 }}
+      >
         {(tituloLocal || cliente) && (
           <div className="flex flex-wrap between gap-2">
             {tituloLocal && <h2>{tituloLocal}</h2>}
@@ -171,28 +175,21 @@ export default function CardMapa({ agendamento, equipe }: CardMapaProps) {
                   <h4>{cliente}</h4>
                 </div>
                 {(linkEmail || linkWhatsapp) && (
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {linkEmail && (
-                      <a
-                        href={linkEmail}
-                        aria-label={`Enviar e-mail para ${cliente}`}
-                        title="Enviar e-mail"
-                        style={{ display: "inline-flex" }}
-                      >
-                        <Icon name="mail" size={24} />
-                      </a>
+                      <Button icon="mail" variant="logout" link={linkEmail}>
+                        E-mail
+                      </Button>
                     )}
                     {linkWhatsapp && (
-                      <a
-                        href={linkWhatsapp}
+                      <Button
+                        icon="whatsapp"
+                        variant="logout"
                         target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Conversar com ${cliente} no WhatsApp`}
-                        title="Conversar no WhatsApp"
-                        style={{ display: "inline-flex" }}
+                        link={linkWhatsapp}
                       >
-                        <Icon name="whatsapp" size={24} />
-                      </a>
+                        WhatsApp
+                      </Button>
                     )}
                   </div>
                 )}
