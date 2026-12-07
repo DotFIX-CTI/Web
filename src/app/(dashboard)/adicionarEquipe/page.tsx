@@ -12,6 +12,7 @@ import { useEquipes } from "@/hooks/useEquipes";
 import { useState, useMemo, Suspense } from "react";
 import { CriarEquipeDTO, Equipe } from "@/api/equipe";
 import { useFuncionarios } from "@/hooks/useFuncionarios";
+import { obterUrlImagem } from "@/api/funcionario";
 import { useSearchParams, useRouter } from "next/navigation";
 import { EstadoCarregando, EstadoErro } from "@/components/estado";
 import { toastErro, toastInfo, toastSucesso } from "@/utils/toast";
@@ -92,6 +93,7 @@ function FormularioEquipe({ idEdicao, equipe }: FormularioEquipeProps) {
       funcionariosDisponiveis.map((f) => ({
         label: f.nome,
         value: String(f.funcionarioID),
+        imagem: obterUrlImagem(f.imgUrl, f.funcionarioID),
       })),
     [funcionariosDisponiveis],
   );
