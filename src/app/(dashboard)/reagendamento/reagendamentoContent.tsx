@@ -11,8 +11,8 @@ import CardSugestao from "@/components/cards/cardSugestao";
 import CardReagendamento from "@/components/cards/cardReagendamento";
 import Calendario from "@/components/calendario";
 import { useEquipes } from "@/hooks/useEquipes";
-import { obterUrlImagem } from "@/api/funcionario";
-import { obterUrlImagemEquipe } from "@/api/equipe";
+import { resolverUrlImagem } from "@/api/imagem";
+import ImagemFuncionario from "@/utils/imagemFuncionario";
 import { useEffect, useMemo, useState } from "react";
 import { DomainException } from "@/api/domainException";
 import { toastSucesso, toastErro } from "@/utils/toast";
@@ -157,7 +157,7 @@ export default function ReagendamentoContent({
       equipes.map((equipe) => ({
         label: equipe.nomeEquipe,
         value: String(equipe.equipeID),
-        imagem: obterUrlImagemEquipe(equipe.imgUrl, equipe.equipeID),
+        imagem: resolverUrlImagem(equipe.imgUrl) ?? "",
       })),
     [equipes],
   );
@@ -535,18 +535,11 @@ export default function ReagendamentoContent({
                         key={funcionario.funcionarioID}
                         className="flex gap-2"
                       >
-                        <Image
-                          src={
-                            obterUrlImagem(
-                              funcionario.imgUrl,
-                              funcionario.funcionarioID,
-                            ) || "/img/user.png"
-                          }
-                          width={40}
-                          height={40}
-                          alt={`Foto de ${funcionario.nome}`}
-                          className="user"
-                          unoptimized
+                        <ImagemFuncionario
+                          funcionarioID={funcionario.funcionarioID}
+                          imgUrl={funcionario.imgUrl}
+                          nome={funcionario.nome}
+                          size={40}
                         />
                         <div>
                           <h5>{funcionario.nome}</h5>
