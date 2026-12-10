@@ -87,9 +87,7 @@ export default function Dashboard() {
     }
 
     if (erro) {
-      return (
-        <EstadoErro mensagem={erro} aoTentarNovamente={recarregar} />
-      );
+      return <EstadoErro mensagem={erro} aoTentarNovamente={recarregar} />;
     }
 
     if (proximosAgendamentos.length === 0) {
@@ -171,6 +169,7 @@ export default function Dashboard() {
             opcoesStatus={OPCOES_STATUS_AGENDAMENTO}
             statusSelecionado={statusSelecionado}
             onChangeStatus={setStatusSelecionado}
+            column
           />
           <div className="flex_c scroll gap-4">{renderListaAgendamentos()}</div>
         </article>

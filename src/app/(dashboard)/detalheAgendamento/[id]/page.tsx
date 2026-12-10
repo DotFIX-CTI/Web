@@ -35,7 +35,7 @@ export default function DetalheAgendamento() {
   if (carregandoAg) {
     return (
       <Main responsive>
-        <EstadoCarregando mensagem="Carregando detalhes do agendamento..." />
+        <EstadoCarregando pagina mensagem="Carregando detalhes do agendamento..." />
       </Main>
     );
   }

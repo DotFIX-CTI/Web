@@ -1392,7 +1392,7 @@ function AgendamentoConteudo() {
   if (!Number.isNaN(idValido) && carregandoAgendamento) {
     return (
       <Main>
-        <EstadoCarregando mensagem="Carregando dados do agendamento..." />
+        <EstadoCarregando pagina mensagem="Carregando dados do agendamento..." />
       </Main>
     );
   }
@@ -1434,7 +1434,7 @@ export default function Agendamento() {
     <Suspense
       fallback={
         <Main>
-          <EstadoCarregando mensagem="Carregando..." />
+          <EstadoCarregando pagina mensagem="Carregando..." />
         </Main>
       }
     >

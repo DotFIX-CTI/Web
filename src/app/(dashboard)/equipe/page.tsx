@@ -85,7 +85,7 @@ export default function Equipes() {
         </div>
       </div>
       {carregando ? (
-        <EstadoCarregando mensagem="Carregando equipes..." />
+        <EstadoCarregando pagina mensagem="Carregando equipes..." />
       ) : erro ? (
         <EstadoErro mensagem={erro} aoTentarNovamente={recarregar} />
       ) : (

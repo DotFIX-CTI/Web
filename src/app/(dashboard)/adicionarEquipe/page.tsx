@@ -415,7 +415,7 @@ function ConteudoAdicionarEquipe() {
   const { equipe, carregando, erro, recarregar } = useEquipe(idEdicao);
 
   if (idEdicao && carregando) {
-    return <EstadoCarregando mensagem="Carregando dados da equipe..." />;
+    return <EstadoCarregando pagina mensagem="Carregando dados da equipe..." />;
   }
 
   if (idEdicao && (erro || !equipe)) {
@@ -437,7 +437,7 @@ export default function AdicionarEquipe() {
     <Main responsive>
       <Suspense
         fallback={
-          <EstadoCarregando mensagem="Carregando dados da equipe..." />
+          <EstadoCarregando pagina mensagem="Carregando dados da equipe..." />
         }
       >
         <ConteudoAdicionarEquipe />

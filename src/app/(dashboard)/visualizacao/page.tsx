@@ -177,7 +177,7 @@ export default function Visualizacao() {
     return (
       <Main row className={`${style.container}`}>
         {carregando ? (
-          <EstadoCarregando mensagem="Carregando agendamentos..." />
+          <EstadoCarregando pagina mensagem="Carregando agendamentos..." />
         ) : erro ? (
           <EstadoErro mensagem={erro} aoTentarNovamente={recarregar} />
         ) : (

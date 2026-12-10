@@ -19,7 +19,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           <Suspense fallback={null}>
             <Menubar />
           </Suspense>
-          <Suspense fallback={<EstadoCarregando />}>{children}</Suspense>
+          <Suspense fallback={<EstadoCarregando pagina />}>{children}</Suspense>
         </VisualizacaoProvider>
       </NotificacoesProvider>
     </ProtecaoRota>

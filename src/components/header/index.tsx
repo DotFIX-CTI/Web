@@ -34,7 +34,7 @@ export default function Header() {
       <Link href="/dashboard" className={`${style.logo}`}>
         <Logo height={"60%"} color="var(--white)" />
       </Link>
-      <div className="flex gap-6">
+      <div className={`${style.rightGroup} flex gap-6`}>
         <Link
           href="/reagendamento"
           className={style.notificacao}

@@ -360,7 +360,7 @@ export default function ReagendamentoContent({
   if (carregando) {
     return (
       <Main responsive>
-        <EstadoCarregando mensagem="Carregando reagendamentos..." />
+        <EstadoCarregando pagina mensagem="Carregando reagendamentos..." />
       </Main>
     );
   }

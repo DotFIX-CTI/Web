@@ -36,7 +36,7 @@ export default function DetalheEquipePage() {
   if (carregando) {
     return (
       <Main responsive>
-        <EstadoCarregando mensagem="Carregando detalhes da equipe..." />
+        <EstadoCarregando pagina mensagem="Carregando detalhes da equipe..." />
       </Main>
     );
   }

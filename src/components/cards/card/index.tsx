@@ -26,7 +26,7 @@ export default function Card({
     <Link href={`/detalheAgendamento/${agendamento.agendamentoID}`}>
       <article
         className={`card_small flex_c gap-2 between ${classeStatus} ${style.informacoes}`}
-        style={{ width: 320 }}
+        style={{ width: "min(320px, 100%)" }}
       >
         <div className="flex between gap-2">
           <h2 className="upper">{agendamento.nomeServico}</h2>
