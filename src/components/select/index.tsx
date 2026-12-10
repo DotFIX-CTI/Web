@@ -2,10 +2,9 @@
 
 import Image from "next/image";
 import Icon, { IconName } from "@/utils/icon";
+import AvatarIniciais from "@/utils/avatarIniciais";
 import { useState, useRef, useEffect, useMemo } from "react";
 import style from "./select.module.css";
-
-const FALLBACK_AVATAR = "/img/user.png";
 
 export interface Option {
   label: string;
@@ -26,11 +25,17 @@ interface SelectProps {
 }
 
 function OptionAvatar({ src, alt }: { src?: string; alt: string }) {
-  const resolvido = src && src.trim() ? src.trim() : FALLBACK_AVATAR;
+  const resolvido = src?.trim() ?? "";
   const [estado, setEstado] = useState({ origem: src, atual: resolvido });
 
   if (estado.origem !== src) {
     setEstado({ origem: src, atual: resolvido });
+  }
+
+  if (!estado.atual) {
+    return (
+      <AvatarIniciais nome={alt} size={22} className={style.optionAvatar} />
+    );
   }
 
   return (
@@ -41,13 +46,7 @@ function OptionAvatar({ src, alt }: { src?: string; alt: string }) {
       height={22}
       className={style.optionAvatar}
       unoptimized
-      onError={() => {
-        setEstado((prev) =>
-          prev.atual === FALLBACK_AVATAR
-            ? prev
-            : { ...prev, atual: FALLBACK_AVATAR },
-        );
-      }}
+      onError={() => setEstado((prev) => ({ ...prev, atual: "" }))}
     />
   );
 }
@@ -131,7 +130,7 @@ export default function Select({
           {icon && <Icon name={icon} size={20} className={style.leftIcon} />}
 
           <span className={style.triggerContent}>
-            {selectedOption?.imagem && (
+            {selectedOption?.imagem !== undefined && (
               <OptionAvatar
                 src={selectedOption.imagem}
                 alt={selectedOption.label}
@@ -167,7 +166,7 @@ export default function Select({
                 }`}
                 onClick={() => handleSelect(option)}
               >
-                {option.imagem && (
+                {option.imagem !== undefined && (
                   <OptionAvatar src={option.imagem} alt={option.label} />
                 )}
                 <span className={style.optionLabel}>{option.label}</span>
