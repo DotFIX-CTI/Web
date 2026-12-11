@@ -60,19 +60,37 @@ export default function CardEquipe({ equipe, agendamentos }: CardEquipeProps) {
   );
 
   return (
-    <article className={`card between gap-4 ${classeStatus} ${style.card}`}>
-      <h2 className={style.titulo}>{equipe.nomeEquipe}</h2>
+    <article className={`card ${classeStatus} ${style.card}`}>
+      <div className={style.cabecalho}>
+        <h2 className={style.titulo}>{equipe.nomeEquipe}</h2>
+        <div className={`${style.action} ${classeStatus}_bg`}>
+          <Link
+            href={`/adicionarEquipe?id=${equipe.equipeID}`}
+            className={style.link_icon}
+            aria-label={`Editar equipe ${equipe.nomeEquipe}`}
+          >
+            <Icon name="edit" size={24} />
+          </Link>
+          <Link
+            href={`/detalheEquipe/${equipe.equipeID}`}
+            className={style.link_icon}
+            aria-label={`Ver detalhes da equipe ${equipe.nomeEquipe}`}
+          >
+            <Icon name="description" size={24} />
+          </Link>
+        </div>
+      </div>
 
-      <div className="flex_c gap-4">
+      <div className={style.funcionarios}>
         {funcionarios.map((funcionario) => (
-          <div key={funcionario.funcionarioID} className="flex gap-2">
+          <div key={funcionario.funcionarioID} className={style.funcionario}>
             <ImagemFuncionario
               funcionarioID={funcionario.funcionarioID}
               imgUrl={funcionario.imgUrl}
               nome={funcionario.nome}
             />
-            <div className="flex_c">
-              <div className="center gap-1">
+            <div className={style.dadosFuncionario}>
+              <div className={style.nomeFuncionario}>
                 <h5>{funcionario.nome}</h5>
                 <Link
                   href={`/adicionarFuncionario?id=${funcionario.funcionarioID}`}
@@ -87,25 +105,10 @@ export default function CardEquipe({ equipe, agendamentos }: CardEquipeProps) {
         ))}
       </div>
 
-      <p className="center gap-1">
+      <p className={style.endereco}>
         <Icon name="local" size={20} />
-        {enderecoAtual}
+        <span>{enderecoAtual}</span>
       </p>
-
-      <div className={`flex_c gap-2 ${style.action} ${classeStatus}_bg`}>
-        <Link
-          href={`/adicionarEquipe?id=${equipe.equipeID}`}
-          className={style.link_icon}
-        >
-          <Icon name="edit" size={24} />
-        </Link>
-        <Link
-          href={`/detalheEquipe/${equipe.equipeID}`}
-          className={style.link_icon}
-        >
-          <Icon name="description" size={24} />
-        </Link>
-      </div>
 
       <ImagemEquipe
         equipeID={equipe.equipeID}

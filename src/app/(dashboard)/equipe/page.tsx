@@ -23,7 +23,10 @@ export default function Equipes() {
   const handleWheel = (e: React.WheelEvent<HTMLElement>) => {
     if (window.innerWidth <= 1200) return;
 
-    if (scrollRef.current) {
+    if (
+      scrollRef.current &&
+      scrollRef.current.scrollHeight <= scrollRef.current.clientHeight
+    ) {
       e.preventDefault();
       scrollRef.current.scrollLeft += e.deltaY;
     }

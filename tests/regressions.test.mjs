@@ -365,6 +365,43 @@ test("Detalhe deixa o cartão consultar todos os agendamentos da equipe", () => 
   assert.equal(cardProps.agendamentos, undefined);
 });
 
+test("Grade de equipes dimensiona também as linhas implícitas pelo conteúdo", () => {
+  const css = readFileSync(path.join(root, "src/app/(dashboard)/equipe/equipe.module.css"), "utf8");
+  assert.match(css, /grid-auto-rows:\s*max-content/);
+});
+
+test("CardEquipe mantém ações no cabeçalho e todo o conteúdo de equipes grandes", () => {
+  const CardEquipe = loadSource("src/components/cards/cardEquipe/index.tsx", {
+    "next/link": (props) => React.createElement("a", props),
+    "@/utils/imagemEquipe": () => null,
+    "@/utils/imagemFuncionario": () => null,
+    "@/api/agendamento": {},
+    "./card.module.css": { card: "cardEquipe", cabecalho: "cabecalho", titulo: "titulo", action: "action" },
+  }).default;
+  const equipe = {
+    equipeID: 1,
+    nomeEquipe: "Equipe de manutenção com nome longo",
+    enderecoAtual: "Rua de teste, 123",
+    funcionarios: Array.from({ length: 12 }, (_, index) => ({
+      funcionarioID: index + 1,
+      nome: `Funcionário ${index + 1}`,
+      email: `funcionario${index + 1}@email.com`,
+    })),
+  };
+  const html = renderToStaticMarkup(React.createElement(CardEquipe, { equipe, agendamentos: [] }));
+  assert.match(html, /<div class="cabecalho"><h2 class="titulo">/);
+  assert.match(html, /aria-label="Editar equipe Equipe de manutenção com nome longo"/);
+  assert.match(html, /aria-label="Ver detalhes da equipe Equipe de manutenção com nome longo"/);
+  assert.equal([...html.matchAll(/<h5>/g)].length, 12);
+  assert.match(html, /funcionario12@email\.com/);
+  assert.match(html, /Rua de teste, 123/);
+  const empty = renderToStaticMarkup(React.createElement(CardEquipe, {
+    equipe: { ...equipe, funcionarios: [] }, agendamentos: [],
+  }));
+  assert.match(empty, /Rua de teste, 123/);
+  assert.doesNotMatch(empty, /<h5>/);
+});
+
 test("Local da equipe considera o atendimento iniciado mais recente", () => {
   const { obterLocalAtualEquipe } = loadSource("src/utils/localEquipe.ts");
   const { montarDataHoraLocal } = loadSource("src/utils/formatarData.ts");

@@ -62,8 +62,8 @@ export default function DetalheAgendamento() {
 
   return (
     <Main responsive>
-      <section className="grid3 gap-12 max_width max_height">
-        <div className="flex_c gap-8">
+      <section className="grid3 gap-12 max_width items-start">
+        <div className="flex_c gap-8 min-w-0">
           <article
             className={`card between gap-4 ${dadosAgendamento.classeStatus}`}
           >
@@ -103,14 +103,14 @@ export default function DetalheAgendamento() {
               aoTentarNovamente={recarregarEquipe}
             />
           ) : equipe ? (
-            <div className="flex-1 min-h-0 flex overflow-y-auto">
-              <CardEquipe equipe={equipe} />
-            </div>
+            <CardEquipe equipe={equipe} />
           ) : (
             <p>Equipe não encontrada.</p>
           )}
         </div>
-        <CardMapa agendamento={agendamento} />
+        <div className="flex min-w-0 h-[720px] max-[1200px]:h-[500px]">
+          <CardMapa agendamento={agendamento} />
+        </div>
       </section>
     </Main>
   );

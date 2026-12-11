@@ -20,7 +20,9 @@
 .grid_equipe {
   display: grid;
   grid-template-rows: repeat(3, max-content);
+  grid-auto-rows: max-content;
   grid-auto-flow: column;
+  align-items: start;
   flex: 1;
   min-height: 0;
   width: 100%;
@@ -56,7 +58,7 @@
   }
 
   .grid_equipe {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: none;
     grid-auto-flow: row;
     overflow-x: hidden;
@@ -66,8 +68,8 @@
   }
 
   .grid_equipe article {
-    min-width: 100% !important;
-    max-width: 100% !important;
+    min-width: 0;
+    max-width: 100%;
     width: 100%;
   }
 }
