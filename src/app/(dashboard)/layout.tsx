@@ -1,8 +1,8 @@
 import Header from "@/components/header";
 import Menubar from "@/components/menubar";
 import ProtecaoRota from "@/components/protecaoRota";
-import { EstadoCarregando } from "@/components/estado";
 import { Suspense, ReactNode } from "react";
+import { EstadoCarregando } from "@/components/estado";
 import { VisualizacaoProvider } from "@/context/visualizacaoContext";
 import { NotificacoesProvider } from "@/context/notificacoesContext";
 

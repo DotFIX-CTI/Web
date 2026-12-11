@@ -65,7 +65,7 @@ export default function DetalheEquipePage() {
     <Main responsive>
       <section className="grid3 gap-12 max_width max_height">
         <div className="flex_c gap-8">
-          <article className={`card between gap-4 h-[100%] ${classeStatus}`}>
+          <article className={`card between gap-4 ${classeStatus}`}>
             <div className="flex_c gap-4">
               <div className="flex_c">
                 <h1 className="upper">{equipe.nomeEquipe}</h1>
@@ -99,7 +99,9 @@ export default function DetalheEquipePage() {
             </div>
           </article>
 
-          <CardEquipe equipe={equipe} />
+          <div className="flex-1 min-h-0 flex">
+            <CardEquipe equipe={equipe} />
+          </div>
         </div>
 
         <CardMapa equipe={equipe} />
