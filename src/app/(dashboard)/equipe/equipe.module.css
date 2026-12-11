@@ -19,7 +19,7 @@
 
 .grid_equipe {
   display: grid;
-  grid-template-rows: repeat(3, auto);
+  grid-template-rows: repeat(3, max-content);
   grid-auto-flow: column;
   flex: 1;
   min-height: 0;

@@ -1,5 +1,6 @@
 .card {
   overflow: hidden;
+  min-height: min-content;
 }
 
 .action {
@@ -23,12 +24,15 @@
   }
 }
 
+.titulo {
+  padding-right: var(--size14);
+}
+
 .imagem {
   position: absolute !important;
   inset: auto 0 0 auto !important;
-  width: 50% !important;
-  max-height: 100%;
-  aspect-ratio: 1 / 1;
+  width: min(50%, 240px) !important;
+  height: min(100%, 240px) !important;
   object-fit: cover;
   object-position: center;
   pointer-events: none;

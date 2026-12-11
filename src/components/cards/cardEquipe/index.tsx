@@ -61,7 +61,7 @@ export default function CardEquipe({ equipe, agendamentos }: CardEquipeProps) {
 
   return (
     <article className={`card between gap-4 ${classeStatus} ${style.card}`}>
-      <h2>{equipe.nomeEquipe}</h2>
+      <h2 className={style.titulo}>{equipe.nomeEquipe}</h2>
 
       <div className="flex_c gap-4">
         {funcionarios.map((funcionario) => (
