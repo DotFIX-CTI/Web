@@ -253,6 +253,10 @@
   max-height: 720px;
 }
 
+.card.max_height {
+  overflow-y: auto;
+}
+
 /*? ┌──────────────────────────────────┐ */
 /*? │ 4. FORMULÁRIOS E ESTADOS DE ERRO │ */
 /*? └──────────────────────────────────┘ */
@@ -639,14 +643,12 @@ body .Toastify__toast {
   :root {
     --spacing: 0.2rem;
   }
-  :is(
-    main > .grid,
-    main > .grid2,
-    main > .grid3,
-    main > .grid4,
-    .flex_c > .grid,
-    .scroll > .grid
-  ) {
+  :is(main, .flex_c, .scroll, .grid2, .grid3, .grid4) > :is(
+      .grid,
+      .grid2,
+      .grid3,
+      .grid4
+    ) {
     grid-template-columns: 1fr;
   }
   .max_width {
@@ -665,9 +667,6 @@ body .Toastify__toast {
 @media (max-width: 768px) {
   main {
     padding: 0 var(--size4) var(--size6);
-  }
-  body:has(nav) main {
-    padding-bottom: var(--size20);
   }
   section {
     margin: 84px 0 var(--size4);
@@ -709,6 +708,7 @@ body .Toastify__toast {
     font-size: 85%;
   }
   .max_height {
+    min-height: 0;
     height: 640px;
     max-height: 640px;
   }

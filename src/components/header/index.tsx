@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import Icon from "@/utils/icon";
 import Logo from "@/utils/logo";
+import AvatarIniciais from "@/utils/avatarIniciais";
 import Button from "@/components/button";
 import { useState } from "react";
 import { useAuth } from "@/context/authContext";
@@ -33,7 +34,7 @@ export default function Header() {
       <Link href="/dashboard" className={`${style.logo}`}>
         <Logo height={"60%"} color="var(--white)" />
       </Link>
-      <div className="flex gap-6">
+      <div className={`${style.rightGroup} flex gap-6`}>
         <Link
           href="/reagendamento"
           className={style.notificacao}
@@ -59,7 +60,7 @@ export default function Header() {
               className="user shrink-0"
             />
           ) : (
-            <Icon name="user" size={32} />
+            <AvatarIniciais nome={nomeExibido} size={44} className="shrink-0" />
           )}
           <div className={style.userText}>
             <h4 className={style.user}>{nomeExibido}</h4>

@@ -269,8 +269,8 @@ export async function autofillAgendamento(
     const response = await api.post<AutofillResponseDto>(
       "Agendamento/autofill",
       payload,
-      // A IA pode levar mais que o timeout padrão da API (30s no backend)
-      { timeout: 45000 },
+      // A IA pode demorar (Gemini lento + até 3 tentativas de 30s no backend)
+      { timeout: 100000 },
     );
     return response.data;
   } catch (error: unknown) {

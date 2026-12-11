@@ -11,7 +11,8 @@ import CardSugestao from "@/components/cards/cardSugestao";
 import { estado } from "@/utils/estados";
 import { useEquipes } from "@/hooks/useEquipes";
 import { obterUrlImagem } from "@/api/funcionario";
-import { obterUrlImagemEquipe } from "@/api/equipe";
+import { resolverUrlImagem } from "@/api/imagem";
+import AvatarIniciais from "@/utils/avatarIniciais";
 import { useBuscarCep } from "@/hooks/useBuscarCep";
 import { useAgendamento } from "@/hooks/useAgendamento";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -51,7 +52,6 @@ import {
 import PopupAgendamento from "./popup";
 import style from "./agendamento.module.css";
 
-const FALLBACK_AVATAR = "/img/user.png";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const ROTULOS_CAMPOS_FALTANTES: Record<string, string> = {
@@ -198,11 +198,15 @@ function Avatar({
   alt: string;
   size?: number;
 }) {
-  const resolvido = src?.trim() || FALLBACK_AVATAR;
+  const resolvido = src?.trim() ?? "";
   const [estado, setEstado] = useState({ origem: src, atual: resolvido });
 
   if (estado.origem !== src) {
     setEstado({ origem: src, atual: resolvido });
+  }
+
+  if (!estado.atual) {
+    return <AvatarIniciais nome={alt} size={size} />;
   }
 
   return (
@@ -214,13 +218,7 @@ function Avatar({
       className="user"
       style={{ width: size, height: size }}
       unoptimized
-      onError={() => {
-        setEstado((prev) =>
-          prev.atual === FALLBACK_AVATAR
-            ? prev
-            : { ...prev, atual: FALLBACK_AVATAR },
-        );
-      }}
+      onError={() => setEstado((prev) => ({ ...prev, atual: "" }))}
     />
   );
 }
@@ -611,7 +609,7 @@ function FormularioAgendamento({
       equipes.map((equipe) => ({
         label: equipe.nomeEquipe,
         value: String(equipe.equipeID),
-        imagem: obterUrlImagemEquipe(equipe.imgUrl),
+        imagem: resolverUrlImagem(equipe.imgUrl) ?? "",
       })),
     [equipes],
   );
@@ -622,7 +620,7 @@ function FormularioAgendamento({
   );
 
   const imagemEquipeAtual = useMemo(
-    () => obterUrlImagemEquipe(equipeAtual?.imgUrl),
+    () => resolverUrlImagem(equipeAtual?.imgUrl),
     [equipeAtual],
   );
 
@@ -1394,7 +1392,7 @@ function AgendamentoConteudo() {
   if (!Number.isNaN(idValido) && carregandoAgendamento) {
     return (
       <Main>
-        <EstadoCarregando mensagem="Carregando dados do agendamento..." />
+        <EstadoCarregando pagina mensagem="Carregando dados do agendamento..." />
       </Main>
     );
   }
@@ -1436,7 +1434,7 @@ export default function Agendamento() {
     <Suspense
       fallback={
         <Main>
-          <EstadoCarregando mensagem="Carregando..." />
+          <EstadoCarregando pagina mensagem="Carregando..." />
         </Main>
       }
     >

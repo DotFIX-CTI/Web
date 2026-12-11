@@ -16,6 +16,7 @@ type PesquisaProps = React.InputHTMLAttributes<HTMLInputElement> & {
   statusSelecionado?: string;
   onChangeStatus?: (status: string) => void;
   iconOption?: boolean;
+  column?: boolean;
 };
 
 export default function Pesquisa({
@@ -25,6 +26,7 @@ export default function Pesquisa({
   statusSelecionado = "TODOS",
   iconOption = false,
   onChangeStatus,
+  column,
   ...rest
 }: PesquisaProps) {
   const mostrarFiltros = opcoesStatus.length > 0 && Boolean(onChangeStatus);
@@ -39,7 +41,7 @@ export default function Pesquisa({
   };
 
   return (
-    <div className={`center gap-2 ${className}`}>
+    <div className={`${column ? "flex_c" : "center"} gap-2 ${className}`}>
       <div className={`container ${style.pesquisa}`}>
         <Input
           icon="search"

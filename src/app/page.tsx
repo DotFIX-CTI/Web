@@ -75,7 +75,10 @@ function LoginConteudo() {
   return (
     <Main row>
       <Logo height={100} color="var(--logo)" className="logo" />
-      <section className="center_c gap-8 relative z-1" style={{ width: 480 }}>
+      <section
+        className="center_c gap-8 relative z-1"
+        style={{ width: "min(480px, 100%)" }}
+      >
         {/* Mantidos montados para não reinicializar o Google Identity Services
             (o GoogleLogin desmontaria e chamaria initialize() de novo a cada
             troca de etapa). */}

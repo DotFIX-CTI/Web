@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useState } from "react";
 import { useImagemApi } from "@/hooks/useImagemApi";
-import { IMAGEM_FALLBACK, resolverUrlImagem } from "@/api/imagem";
+import { resolverUrlImagem } from "@/api/imagem";
+import AvatarIniciais from "@/utils/avatarIniciais";
 
 interface ImagemEquipeProps {
   equipeID?: number | string | null;
@@ -32,8 +33,18 @@ export default function ImagemEquipe({
   }
 
   const src = estado.comErro
-    ? IMAGEM_FALLBACK
-    : (carregada ?? resolverUrlImagem(imgUrl) ?? IMAGEM_FALLBACK);
+    ? null
+    : (carregada ?? resolverUrlImagem(imgUrl));
+
+  if (!src) {
+    return (
+      <AvatarIniciais
+        nome={nomeEquipe}
+        fill={fill}
+        className={className ?? ""}
+      />
+    );
+  }
 
   return (
     <Image

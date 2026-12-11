@@ -302,6 +302,10 @@
 /*? │ RESPONSIVIDADE: 960px │ */
 /*? └───────────────────────┘ */
 @media (max-width: 960px) {
+  .grid_etapa1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .grid_etapa2 {
     grid-template-columns: 1fr;
     gap: var(--size4);
@@ -340,9 +344,14 @@
   }
 
   .grid_etapa1,
-  .grid_etapa2_1 {
+  .grid_etapa2_1,
+  .grid_etapa2_2 {
     grid-template-columns: 1fr;
     gap: var(--size3);
+  }
+
+  .botoes {
+    flex-wrap: wrap;
   }
 }
 
@@ -350,11 +359,6 @@
 /*? │ RESPONSIVIDADE: 480px │*/
 /*? └───────────────────────┘ */
 @media (max-width: 480px) {
-  .grid_etapa2_2 {
-    grid-template-columns: 1fr;
-    gap: var(--size3);
-  }
-
   .botoes {
     flex-direction: column-reverse;
     gap: 10px;

@@ -147,7 +147,7 @@ function ConteudoAdicionarFuncionario({
   if (carregandoDados) {
     return (
       <Main row>
-        <EstadoCarregando mensagem="Carregando dados do funcionário..." />
+        <EstadoCarregando pagina mensagem="Carregando dados do funcionário..." />
       </Main>
     );
   }
@@ -188,7 +188,7 @@ export default function AdicionarFuncionario(props: AdicionarFuncionarioProps) {
     <Suspense
       fallback={
         <Main row>
-          <EstadoCarregando mensagem="Carregando formulário..." />
+          <EstadoCarregando pagina mensagem="Carregando formulário..." />
         </Main>
       }
     >

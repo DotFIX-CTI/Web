@@ -1,7 +1,7 @@
 import axios from "axios";
 import secureLocalStorage from "react-secure-storage";
 
-const API_URL_PADRAO = "https://localhost:7284/api";
+const API_URL_PADRAO = "https://dotfix1.onrender.com/api";
 
 export const CHAVE_TOKEN = "Token";
 export const CHAVE_FUNCIONARIO = "Funcionario";

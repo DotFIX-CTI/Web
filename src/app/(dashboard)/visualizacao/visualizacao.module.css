@@ -1,6 +1,6 @@
 .container {
   box-sizing: border-box;
-  width: 100vw;
+  width: 100%;
   padding-top: max(7.5vh, var(--size15));
   height: 100dvh;
   max-height: 100dvh;
