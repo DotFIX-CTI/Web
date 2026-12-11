@@ -27,7 +27,7 @@
   min-height: 0;
   width: 100%;
   overflow-x: auto;
-  overflow-y: auto;
+  overflow-y: hidden;
   padding: 0 var(--size18) var(--size6);
   margin: 0;
   align-content: start;

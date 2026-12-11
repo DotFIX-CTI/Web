@@ -5,10 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Icon from "@/utils/icon";
 import Button from "@/components/button";
 import { Equipe } from "@/api/equipe";
-import {
-  Agendamento,
-  listarAgendamentosPorEquipe,
-} from "@/api/agendamento";
+import { Agendamento, listarAgendamentosPorEquipe } from "@/api/agendamento";
 import { obterSede, SedeDaEmpresa } from "@/api/sede";
 import {
   obterAgendamentoEmAtendimento,
@@ -37,9 +34,7 @@ interface CardMapaProps {
 
 function montarEnderecoCompleto(agendamento: Agendamento): string {
   return [
-    [agendamento.logradouro, agendamento.numero]
-      .filter(Boolean)
-      .join(", "),
+    [agendamento.logradouro, agendamento.numero].filter(Boolean).join(", "),
     agendamento.bairro,
     [agendamento.cidade, agendamento.estado].filter(Boolean).join(" - "),
     agendamento.cep,
@@ -169,30 +164,9 @@ export default function CardMapa({ agendamento, equipe }: CardMapaProps) {
           <div className="flex flex-wrap between gap-2">
             {tituloLocal && <h2>{tituloLocal}</h2>}
             {cliente && (
-              <div className="center gap-4">
-                <div className="center gap-1">
-                  <Icon name="user" size={24} />
-                  <h4>{cliente}</h4>
-                </div>
-                {(linkEmail || linkWhatsapp) && (
-                  <div className="flex flex-wrap gap-2">
-                    {linkEmail && (
-                      <Button icon="mail" variant="logout" link={linkEmail}>
-                        E-mail
-                      </Button>
-                    )}
-                    {linkWhatsapp && (
-                      <Button
-                        icon="whatsapp"
-                        variant="logout"
-                        target="_blank"
-                        link={linkWhatsapp}
-                      >
-                        WhatsApp
-                      </Button>
-                    )}
-                  </div>
-                )}
+              <div className="center gap-1">
+                <Icon name="user" size={24} />
+                <h4>{cliente}</h4>
               </div>
             )}
           </div>
@@ -202,6 +176,25 @@ export default function CardMapa({ agendamento, equipe }: CardMapaProps) {
           <Icon name="local" size={20} />
           <p>{enderecoExibido}</p>
         </div>
+        {(linkEmail || linkWhatsapp) && (
+          <div className="flex flex-wrap gap-2">
+            {linkEmail && (
+              <Button icon="mail" variant="logout" link={linkEmail}>
+                E-mail
+              </Button>
+            )}
+            {linkWhatsapp && (
+              <Button
+                icon="whatsapp"
+                variant="logout"
+                target="_blank"
+                link={linkWhatsapp}
+              >
+                WhatsApp
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       {temCoordenadas || usarSede ? (
