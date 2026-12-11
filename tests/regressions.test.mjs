@@ -47,6 +47,7 @@ function loadSource(relativePath, mocks = {}, cache = new Map()) {
     module: compiledModule,
     require: loadDependency,
     console,
+    process,
     atob,
     TextDecoder,
     Uint8Array,
